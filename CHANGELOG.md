@@ -33,6 +33,15 @@ Changes since 2.0.0.dev10:
   app's count from param 194; 3 when a map does not say);
   `Device.setting_options(key)` returns the valid ones and `set_setting`
   rejects the others.
+- **ECAM452 brews every drink with the machine's own recipe:** all drinks
+  now send the recipe-less short form already used for espresso, so the
+  machine uses the strength, size and amounts stored for the active
+  profile instead of values captured on another machine; `doppio_plus`
+  no longer starts with action 2 (stop). Adds tea, coffee pot, brew over
+  ice, the iced drinks (50-57) and the cold brew drinks (120-124). The
+  18 mug variants carry `"mug_variant": true` in the map;
+  `Device.is_mug_variant(beverage_id)` tells them apart, so an
+  integration can decide how to show them.
 
 Changes since 2.0.0.dev9:
 

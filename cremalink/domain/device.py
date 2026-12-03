@@ -1625,6 +1625,17 @@ class Device:
                 return entry
         return {}
 
+    def is_mug_variant(self, beverage_id: int) -> bool:
+        """Whether ``beverage_id`` is the mug (to-go) size of another drink.
+
+        A catalog fact from the device map (``"mug_variant": true`` on the
+        command-map entry): the machine has a beverage id of its own for the
+        same drink brewed into a mug, e.g. 80-86, 100-107 and 140-142 on the
+        ECAM452. It says nothing about whether to show it; that choice is
+        left to the integration.
+        """
+        return self.brew_entry(beverage_id).get("mug_variant") is True
+
     def beverage_catalog(
         self, *, fetch_priority: bool = True
     ) -> list[ecam_catalog.Beverage]:
