@@ -21,6 +21,11 @@ Changes since 2.0.0.dev10:
   lines; `total_beverages` also counts the iced coffees (`d701` + `d733`,
   new `+` candidate syntax that adds datapoints); `total_other_beverages`
   is tea, hot water and pot only (the `d702` JSON also holds the milk drinks).
+- **Favourite drinks per profile:** the `0xAC` blobs (`dNNN_favorite_priority_<p>`)
+  are parsed into `RecipeCatalogue.favorite_lists` and cached with the cloud
+  catalogue seed; `Device.favorite_beverages(profile)` returns the ids in the
+  machine's favourite order (`None` when unknown, `[]` when the profile has
+  none). ECAM452 lists the four datapoints. No extra machine request.
 
 Changes since 2.0.0.dev9:
 
