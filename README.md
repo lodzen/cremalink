@@ -132,6 +132,9 @@ This project stands on the shoulders of giants. The reverse engineering and impl
 * **[home_assistant_delonghi_primadonna](https://github.com/Arbuzov/home_assistant_delonghi_primadonna)**
 * **[longshot](https://github.com/mmastrac/longshot)**
 
+### Contributors
+* **[KindOfNerdy](https://github.com/KindOfNerdy)** – Eletta Explore (ECAM452) cloud support: settings, profiles, recipe catalogue, counters and maintenance values, app-id registration
+
 *Is a project missing or do you have suggestions for improvement? Feel free to open a PR or an issue!*
 
 ---
