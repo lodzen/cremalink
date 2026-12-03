@@ -26,6 +26,13 @@ Changes since 2.0.0.dev10:
   catalogue seed; `Device.favorite_beverages(profile)` returns the ids in the
   machine's favourite order (`None` when unknown, `[]` when the profile has
   none). ECAM452 lists the four datapoints. No extra machine request.
+- **Coffee temperature setting** (`temperature`, param `0x003D`, `d281`):
+  readable/writable like water hardness, levels low/medium/high/max, gated
+  by the map's `globalTemperature` flag. How many levels a machine offers
+  comes from the map's `setting_levels` (ECAM452: 3, ECAM610/612: 4, the
+  app's count from param 194; 3 when a map does not say);
+  `Device.setting_options(key)` returns the valid ones and `set_setting`
+  rejects the others.
 
 Changes since 2.0.0.dev9:
 
