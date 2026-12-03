@@ -26,6 +26,14 @@ Changes since 2.0.0.dev10:
   catalogue seed; `Device.favorite_beverages(profile)` returns the ids in the
   machine's favourite order (`None` when unknown, `[]` when the profile has
   none). ECAM452 lists the four datapoints. No extra machine request.
+- **ECAM452 brews every drink with the machine's own recipe:** all drinks
+  now send the recipe-less short form already used for espresso, so the
+  machine uses the strength, size and amounts stored for the active
+  profile instead of values captured on another machine; `doppio_plus`
+  no longer starts with action 2 (stop). Adds tea, coffee pot, brew over
+  ice, the iced drinks (50-57) and the cold brew drinks (120-124); the
+  18 mug variants are marked `enabled_default: false` (metadata for
+  integrations that want to hide them).
 
 Changes since 2.0.0.dev9:
 
