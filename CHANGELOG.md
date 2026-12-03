@@ -30,8 +30,9 @@ Changes since 2.0.0.dev10:
   readable/writable like water hardness, levels low/medium/high/max, gated
   by the map's `globalTemperature` flag. How many levels a machine offers
   comes from the map's `setting_levels` (ECAM452: 3, ECAM610/612: 4, the
-  app's count from param 194); `Device.setting_options(key)` returns the
-  valid ones and `set_setting` rejects the others.
+  app's count from param 194; 3 when a map does not say);
+  `Device.setting_options(key)` returns the valid ones and `set_setting`
+  rejects the others.
 
 Changes since 2.0.0.dev9:
 

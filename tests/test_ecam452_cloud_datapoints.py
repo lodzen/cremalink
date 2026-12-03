@@ -138,6 +138,43 @@ def test_temperature_hint_matches_soul_and_ecam452_names():
     assert hint in "d281_mach_sett_temperature"
 
 
+def test_temperature_levels_follow_the_device_map():
+    # Like the app (param 194): three levels on the Eletta, four on the Soul.
+    eletta = _device({})
+    assert eletta.setting_options("temperature") == {
+        0: "low",
+        1: "medium",
+        2: "high",
+    }
+    for model in ("ECAM610", "ECAM612"):
+        soul = Device.from_map(
+            CloudLikeTransport({}), device_map_path=str(DEVICES / f"{model}.json")
+        )
+        assert soul.setting_options("temperature")[3] == "max"
+        assert len(soul.setting_options("temperature")) == 4
+
+
+def test_setting_without_levels_offers_every_option():
+    dev = _device({})
+    assert dev.setting_options("auto_off") == SETTING_OPTION_MAPS["auto_off"].options
+
+
+def test_map_without_temperature_levels_gets_three():
+    dev = _device({})
+    dev.setting_levels = {}
+    assert sorted(dev.setting_options("temperature")) == [0, 1, 2]
+
+
+def test_temperature_level_beyond_the_model_is_rejected():
+    dev = _device({})
+    try:
+        dev.set_setting("temperature", 3)
+    except ValueError as err:
+        assert "allowed: [0, 1, 2]" in str(err)
+    else:
+        raise AssertionError("expected ValueError")
+
+
 def test_profiles_read_from_ecam452_profile_name_properties():
     dev = _device(
         {

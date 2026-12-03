@@ -172,6 +172,10 @@ class Device:
     machine_profile: ecam_profiles_mod.MachineProfile | None = None
     n_profiles: int = 1
     capabilities: dict[str, Any] = field(default_factory=dict)
+    #: How many levels of a writable setting the model offers (map key
+    #: ``setting_levels``, e.g. ``{"temperature": 3}``); unlisted settings
+    #: offer their ``default_levels`` (or every option).
+    setting_levels: dict[str, int] = field(default_factory=dict)
     statistics_source: str = "native"
     statistics_datapoints: list[str] = field(default_factory=list)
     settings_datapoints: list[str] = field(default_factory=list)
@@ -364,6 +368,10 @@ class Device:
             machine_profile=machine_profile,
             n_profiles=int(map_data.get("n_profiles") or 1),
             capabilities=map_data.get("capabilities") or {},
+            setting_levels={
+                key: int(count)
+                for key, count in (map_data.get("setting_levels") or {}).items()
+            },
             statistics_source=map_data.get("statistics_source") or "native",
             statistics_datapoints=list(map_data.get("statistics_datapoints") or []),
             settings_datapoints=list(map_data.get("settings_datapoints") or []),
@@ -2009,6 +2017,21 @@ class Device:
             return False
         return status in _STANDBY_STATUS_NAMES
 
+    def setting_options(self, key: str) -> dict[int, str]:
+        """The options of a writable setting this model offers (index -> label).
+
+        The map's ``setting_levels`` caps how many levels count, like the app,
+        which offers as many coffee temperatures as the machine reports in
+        param 194 (three on the Eletta Explore, four on the Soul).
+        """
+        setting = ecam_settings.SETTING_OPTION_MAPS.get(key)
+        if setting is None:
+            raise ValueError(f"unknown setting {key!r}")
+        levels = self.setting_levels.get(key, setting.default_levels)
+        if levels is None:
+            return dict(setting.options)
+        return {i: label for i, label in setting.options.items() if i < levels}
+
     def set_setting(self, key: str, option_index: int) -> bool:
         """Write a writable setting (session-gated ``0x90`` + ack/read-back).
 
@@ -2034,10 +2057,11 @@ class Device:
         setting = ecam_settings.SETTING_OPTION_MAPS.get(key)
         if setting is None:
             raise ValueError(f"unknown setting {key!r}")
-        if option_index not in setting.options:
+        options = self.setting_options(key)
+        if option_index not in options:
             raise ValueError(
                 f"option {option_index} out of range for {key!r} "
-                f"(allowed: {sorted(setting.options)})"
+                f"(allowed: {sorted(options)})"
             )
         return self._write_setting_confirmed(
             key,
