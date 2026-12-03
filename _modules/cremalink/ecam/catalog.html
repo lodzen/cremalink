@@ -132,6 +132,7 @@
 <span class="n">FAMILY_DESCRIPTOR</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">([</span><span class="mh">0xB0</span><span class="p">,</span> <span class="mh">0xF0</span><span class="p">])</span>
 <span class="n">FAMILY_PROFILE_RECIPE</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">([</span><span class="mh">0xA6</span><span class="p">,</span> <span class="mh">0xF0</span><span class="p">])</span>
 <span class="n">FAMILY_PRIORITY</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">([</span><span class="mh">0xA8</span><span class="p">,</span> <span class="mh">0xF0</span><span class="p">])</span>
+<span class="n">FAMILY_FAVORITES</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">([</span><span class="mh">0xAC</span><span class="p">,</span> <span class="mh">0xF0</span><span class="p">])</span>
 <span class="n">FAMILY_PROFILE_NAMES</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">([</span><span class="mh">0xA4</span><span class="p">,</span> <span class="mh">0xF0</span><span class="p">])</span>
 <span class="n">FAMILY_CUSTOM_NAMES</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">([</span><span class="mh">0xAA</span><span class="p">,</span> <span class="mh">0xF0</span><span class="p">])</span>
 <span class="n">FAMILY_BEAN_NAMES</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">([</span><span class="mh">0xBA</span><span class="p">,</span> <span class="mh">0xF0</span><span class="p">])</span>
@@ -140,6 +141,7 @@
     <span class="n">FAMILY_DESCRIPTOR</span><span class="p">:</span> <span class="s2">"factory_descriptor"</span><span class="p">,</span>
     <span class="n">FAMILY_PROFILE_RECIPE</span><span class="p">:</span> <span class="s2">"profile_recipe"</span><span class="p">,</span>
     <span class="n">FAMILY_PRIORITY</span><span class="p">:</span> <span class="s2">"priority_list"</span><span class="p">,</span>
+    <span class="n">FAMILY_FAVORITES</span><span class="p">:</span> <span class="s2">"favorites"</span><span class="p">,</span>
     <span class="n">FAMILY_PROFILE_NAMES</span><span class="p">:</span> <span class="s2">"profile_names"</span><span class="p">,</span>
     <span class="n">FAMILY_CUSTOM_NAMES</span><span class="p">:</span> <span class="s2">"custom_names"</span><span class="p">,</span>
     <span class="n">FAMILY_BEAN_NAMES</span><span class="p">:</span> <span class="s2">"bean_names"</span><span class="p">,</span>
@@ -178,6 +180,7 @@
     <span class="n">FAMILY_DESCRIPTOR</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
     <span class="n">FAMILY_PROFILE_RECIPE</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span>
     <span class="n">FAMILY_PRIORITY</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+    <span class="n">FAMILY_FAVORITES</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
     <span class="n">FAMILY_PROFILE_NAMES</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span>
     <span class="n">FAMILY_CUSTOM_NAMES</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span>
     <span class="n">FAMILY_BEAN_NAMES</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span>
@@ -219,7 +222,9 @@
     <span class="n">beverages</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Beverage</span><span class="p">]</span>
     <span class="n">priority_lists</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]]</span>
     <span class="n">names</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span>
-    <span class="n">stats</span><span class="p">:</span> <span class="nb">dict</span></div>
+    <span class="n">stats</span><span class="p">:</span> <span class="nb">dict</span>
+    <span class="c1">#: per-profile favourites (``0xAC``), in the machine's favourite order</span>
+    <span class="n">favorite_lists</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span></div>
 
 
 
@@ -361,16 +366,74 @@
 
 
 
+<div class="viewcode-block" id="decode_custom_names">
+<a class="viewcode-back" href="../../../api/cremalink.ecam.catalog.html#cremalink.ecam.decode_custom_names">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">decode_custom_names</span><span class="p">(</span><span class="n">payload</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Slot → name from an ``aa f0`` custom-recipe names payload.</span>
+
+<span class="sd">    Layout (ECAM452 cloud ``d053_custom_name_13`` / ``d054_custom_name_46``):</span>
+<span class="sd">    ``&lt;first slot&gt; &lt;last slot&gt;`` then per slot 20 bytes UTF-16BE name and</span>
+<span class="sd">    one icon byte. Slots without a readable name are skipped.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">payload</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{}</span>
+    <span class="n">first</span><span class="p">,</span> <span class="n">last</span> <span class="o">=</span> <span class="n">payload</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">payload</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+    <span class="n">out</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">slot</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">last</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)):</span>
+        <span class="n">chunk</span> <span class="o">=</span> <span class="n">payload</span><span class="p">[</span><span class="mi">2</span> <span class="o">+</span> <span class="n">i</span> <span class="o">*</span> <span class="mi">21</span> <span class="p">:</span> <span class="mi">2</span> <span class="o">+</span> <span class="n">i</span> <span class="o">*</span> <span class="mi">21</span> <span class="o">+</span> <span class="mi">20</span><span class="p">]</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">20</span><span class="p">:</span>
+            <span class="k">break</span>
+        <span class="n">name</span> <span class="o">=</span> <span class="n">chunk</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"utf-16-be"</span><span class="p">,</span> <span class="n">errors</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\x00</span><span class="s2">"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">name</span><span class="p">:</span>
+            <span class="n">out</span><span class="p">[</span><span class="n">slot</span><span class="p">]</span> <span class="o">=</span> <span class="n">name</span>
+    <span class="k">return</span> <span class="n">out</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_bundled_blobs</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Inner values of a JSON bundle datapoint, or ``None``.</span>
+
+<span class="sd">    Striker machines (ECAM452) publish their factory descriptors bundled:</span>
+<span class="sd">    ``d002_rec_default_1`` … ``d008_rec_default_7`` hold a JSON object</span>
+<span class="sd">    ``{"&lt;recipe label&gt;": "&lt;base64 blob&gt;", ...}``, plain or base64-encoded.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">text</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"{"</span><span class="p">):</span>
+        <span class="n">raw</span> <span class="o">=</span> <span class="n">_b64_bytes</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">raw</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">raw</span><span class="o">.</span><span class="n">lstrip</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="sa">b</span><span class="s2">"{"</span><span class="p">):</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">text</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">,</span> <span class="s2">"replace"</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">return</span> <span class="p">{</span><span class="nb">str</span><span class="p">(</span><span class="n">k</span><span class="p">):</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">str</span><span class="p">)}</span>
+
+
 <div class="viewcode-block" id="iter_blobs">
 <a class="viewcode-back" href="../../../api/cremalink.ecam.catalog.html#cremalink.ecam.iter_blobs">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">iter_blobs</span><span class="p">(</span><span class="n">properties</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">]]:</span>
-<span class="w">    </span><span class="sd">"""Yield ``(property_name, decoded_blob)`` for every machine blob."""</span>
+<span class="w">    </span><span class="sd">"""Yield ``(property_name, decoded_blob)`` for every machine blob.</span>
+
+<span class="sd">    Blobs inside a JSON bundle datapoint are yielded one by one as</span>
+<span class="sd">    ``&lt;property_name&gt;/&lt;key&gt;``.</span>
+<span class="sd">    """</span>
     <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">properties</span><span class="p">):</span>
         <span class="n">prop</span> <span class="o">=</span> <span class="n">properties</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
         <span class="n">value</span> <span class="o">=</span> <span class="n">prop</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"value"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">prop</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="n">prop</span>
         <span class="n">blob</span> <span class="o">=</span> <span class="n">decode_blob</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">blob</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">yield</span> <span class="n">name</span><span class="p">,</span> <span class="n">blob</span></div>
+            <span class="k">yield</span> <span class="n">name</span><span class="p">,</span> <span class="n">blob</span>
+            <span class="k">continue</span>
+        <span class="n">bundle</span> <span class="o">=</span> <span class="n">_bundled_blobs</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">bundle</span><span class="p">):</span>
+            <span class="n">inner</span> <span class="o">=</span> <span class="n">decode_blob</span><span class="p">(</span><span class="n">bundle</span><span class="p">[</span><span class="n">key</span><span class="p">])</span>
+            <span class="k">if</span> <span class="n">inner</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">yield</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">inner</span></div>
 
 
 
@@ -385,6 +448,7 @@
 <span class="w">    </span><span class="sd">"""Build the machine's beverage catalogue from property values."""</span>
     <span class="n">beverages</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="n">priority</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">favorites</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="n">names</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"profiles"</span><span class="p">:</span> <span class="p">{},</span> <span class="s2">"custom"</span><span class="p">:</span> <span class="p">{},</span> <span class="s2">"beans"</span><span class="p">:</span> <span class="p">{}}</span>
     <span class="n">stats</span> <span class="o">=</span> <span class="p">{</span>
         <span class="s2">"blobs"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
@@ -462,6 +526,9 @@
         <span class="k">elif</span> <span class="n">family</span> <span class="o">==</span> <span class="n">FAMILY_PRIORITY</span><span class="p">:</span>
             <span class="c1"># payload = &lt;profile&gt; &lt;bevid…&gt;; NO header byte after profile.</span>
             <span class="n">priority</span><span class="p">[</span><span class="n">payload</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">payload</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span>
+        <span class="k">elif</span> <span class="n">family</span> <span class="o">==</span> <span class="n">FAMILY_FAVORITES</span><span class="p">:</span>
+            <span class="c1"># Same layout as the menu order; unused slots are zero padding.</span>
+            <span class="n">favorites</span><span class="p">[</span><span class="n">payload</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[</span><span class="n">bev</span> <span class="k">for</span> <span class="n">bev</span> <span class="ow">in</span> <span class="n">payload</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="k">if</span> <span class="n">bev</span><span class="p">]</span>
         <span class="k">elif</span> <span class="n">family</span> <span class="ow">in</span> <span class="p">(</span><span class="n">FAMILY_PROFILE_NAMES</span><span class="p">,</span> <span class="n">FAMILY_CUSTOM_NAMES</span><span class="p">,</span> <span class="n">FAMILY_BEAN_NAMES</span><span class="p">):</span>
             <span class="n">bucket</span> <span class="o">=</span> <span class="p">{</span>
                 <span class="n">FAMILY_PROFILE_NAMES</span><span class="p">:</span> <span class="s2">"profiles"</span><span class="p">,</span>
@@ -500,6 +567,7 @@
         <span class="n">priority_lists</span><span class="o">=</span><span class="n">priority</span><span class="p">,</span>
         <span class="n">names</span><span class="o">=</span><span class="n">names</span><span class="p">,</span>
         <span class="n">stats</span><span class="o">=</span><span class="n">stats</span><span class="p">,</span>
+        <span class="n">favorite_lists</span><span class="o">=</span><span class="n">favorites</span><span class="p">,</span>
     <span class="p">)</span></div>
 
 

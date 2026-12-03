@@ -140,6 +140,15 @@ If the device details are unchanged, this is a no-op.</p>
 <dd><p>Returns all queued <cite>data_response</cite> entries (oldest→newest) and clears them.</p>
 </dd></dl>
 
+<dl class="py attribute">
+<dt class="sig sig-object py" id="cremalink.local_server_app.state.LocalServerState.enqueue_seq">
+<span class="sig-name descname"><span class="pre">enqueue_seq</span></span><a class="headerlink" href="#cremalink.local_server_app.state.LocalServerState.enqueue_seq" title="Link to this definition"></a></dt>
+<dd><p>Incremented alongside work_enqueued on every queue_* append —
+the nudger’s edge check compares against the value seen at its
+previous tick, so enqueues landing between standby ticks count
+as fresh work even when the queue never read empty in between.</p>
+</dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="cremalink.local_server_app.state.LocalServerState.get_named_property">
 <span class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">get_named_property</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../_modules/cremalink/local_server_app/state.html#LocalServerState.get_named_property"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#cremalink.local_server_app.state.LocalServerState.get_named_property" title="Link to this definition"></a></dt>

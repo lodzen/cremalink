@@ -170,6 +170,10 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">type</span> <span class="o">=</span> <span class="n">device</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"type"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">is_online</span> <span class="o">=</span> <span class="n">device</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"connection_status"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"Online"</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">ip</span> <span class="o">=</span> <span class="n">device</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"lan_ip"</span><span class="p">)</span>
+        <span class="c1"># Firmware of the Wi-Fi module and when the cloud last updated it.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">sw_version</span> <span class="o">=</span> <span class="n">device</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"sw_version"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">oem_model</span> <span class="o">=</span> <span class="n">device</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"oem_model"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">module_updated_at</span> <span class="o">=</span> <span class="n">device</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"module_updated_at"</span><span class="p">)</span>
 
         <span class="c1"># Fetch LAN key, which might be needed for other operations.</span>
         <span class="k">try</span><span class="p">:</span>

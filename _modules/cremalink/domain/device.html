@@ -88,6 +88,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">threading</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">base64</span><span class="w"> </span><span class="kn">import</span> <span class="n">b64decode</span><span class="p">,</span> <span class="n">b64encode</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Collection</span><span class="p">,</span> <span class="n">Mapping</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">ClassVar</span><span class="p">,</span> <span class="n">Literal</span>
@@ -111,6 +112,23 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">cremalink.transports.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">DeviceTransport</span>
 
 <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_note_updated_at</span><span class="p">(</span>
+    <span class="n">target</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">prop</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Record a datapoint's cloud ``data_updated_at`` (ISO-8601) as epoch."""</span>
+    <span class="n">stamp</span> <span class="o">=</span> <span class="n">prop</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"data_updated_at"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">target</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">stamp</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="k">return</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">target</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">stamp</span><span class="p">)</span><span class="o">.</span><span class="n">timestamp</span><span class="p">()</span>
+    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+        <span class="k">pass</span>
+
+
+<span class="c1">#: Custom recipe slot N (1-6) is beverage id 229 + N (0xE6-0xEB).</span>
+<span class="n">_CUSTOM_SLOT_BASE</span> <span class="o">=</span> <span class="mi">229</span>
 
 <span class="c1">#: Monitor ``status`` enum names of the standby family (device-map enums).</span>
 <span class="n">_STANDBY_STATUS_NAMES</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
@@ -250,6 +268,9 @@
     <span class="c1">#: but are unverified). Empty = every documented bit applies.</span>
     <span class="n">monitor_bits</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
     <span class="n">model_ref</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
+    <span class="c1">#: Display name from the device map (``model_name`` key) — e.g.</span>
+    <span class="c1">#: "PrimaDonna Soul". ``None`` for maps that do not name the model.</span>
+    <span class="n">model_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="c1"># Recipe index -&gt; beverage id, in machine order (verified Soul table).</span>
     <span class="n">recipe_beverage_order</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
     <span class="c1"># Tunables for the data_response mailbox polling loop.</span>
@@ -294,6 +315,25 @@
         <span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">,</span> <span class="n">init</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span>
     <span class="p">)</span>
     <span class="n">_priority_cache</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span>
+        <span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">,</span> <span class="n">init</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span>
+    <span class="p">)</span>
+    <span class="c1">#: ``(profile, beverage) -&gt; datapoint`` of the profile recipes, indexed</span>
+    <span class="c1">#: from a cloud snapshot by blob content (striker names such as</span>
+    <span class="c1">#: ``d102_rec_2_espresso`` follow no formula). Names only, never values.</span>
+    <span class="n">_recipe_datapoints</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span>
+        <span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">,</span> <span class="n">init</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span>
+    <span class="p">)</span>
+    <span class="c1">#: Beverages a cloud snapshot showed beyond the model table (cold brew)</span>
+    <span class="c1">#: plus the custom slots with their ``defined`` state, merged into</span>
+    <span class="c1">#: ``beverage_catalog``.</span>
+    <span class="n">_seeded_beverages</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">ecam_catalog</span><span class="o">.</span><span class="n">Beverage</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span>
+        <span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">,</span> <span class="n">init</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span>
+    <span class="p">)</span>
+    <span class="c1">#: Custom recipe names by beverage id (``0xE6``–``0xEB``) from a cloud</span>
+    <span class="c1">#: snapshot's ``aa f0`` blobs.</span>
+    <span class="n">_custom_names</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">,</span> <span class="n">init</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="c1">#: Profile -&gt; favourite beverage ids (``0xAC``), from a cloud snapshot.</span>
+    <span class="n">_favorite_cache</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span>
         <span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">,</span> <span class="n">init</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span>
     <span class="p">)</span>
     <span class="n">_fetch_lock</span><span class="p">:</span> <span class="n">threading</span><span class="o">.</span><span class="n">RLock</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span>
@@ -419,6 +459,7 @@
             <span class="n">catalog_datapoints</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">map_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"catalog_datapoints"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]),</span>
             <span class="n">monitor_bits</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">map_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"monitor_bits"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}),</span>
             <span class="n">model_ref</span><span class="o">=</span><span class="n">map_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"model_ref"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{},</span>
+            <span class="n">model_name</span><span class="o">=</span><span class="n">map_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"model_name"</span><span class="p">),</span>
             <span class="n">recipe_beverage_order</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">map_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"recipe_beverage_order"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]),</span>
             <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
         <span class="p">)</span></div>
@@ -490,6 +531,47 @@
 <span class="sd">        """</span>
         <span class="n">actual_name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">resolve_property</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">transport</span><span class="o">.</span><span class="n">get_property</span><span class="p">(</span><span class="n">actual_name</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Device.firmware_info">
+<a class="viewcode-back" href="../../../api/cremalink.domain.device.html#cremalink.Device.firmware_info">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">firmware_info</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Firmware versions — machine datapoint plus cloud module data.</span>
+
+<span class="sd">        ``machine``: the machine's own firmware (``software_version``</span>
+<span class="sd">        datapoint, e.g. ``Striker_cb_demo 1.1.0 Oct 18 2022``);</span>
+<span class="sd">        ``wifi_module`` and ``wifi_module_updated_at``: the Wi-Fi module's</span>
+<span class="sd">        firmware and when the cloud last updated it (cloud transport only).</span>
+<span class="sd">        Keys whose value is unknown are left out.</span>
+
+<span class="sd">        On LAN the datapoint lands in the server's property store only</span>
+<span class="sd">        after the machine republishes it, so a miss triggers one</span>
+<span class="sd">        ``request_property`` round-trip — verified: the Soul answers a</span>
+<span class="sd">        ``software_version`` GET with the same string the cloud mirrors</span>
+<span class="sd">        (protocol.md §14.7, captures/lan_software_version.json). Cloud</span>
+<span class="sd">        transports cannot request properties and read the store only.</span>
+<span class="sd">        """</span>
+        <span class="n">info</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="n">firmware_name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">property_map</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"software_version"</span><span class="p">,</span> <span class="s2">"software_version"</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_entry_value</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">transport</span><span class="o">.</span><span class="n">get_property</span><span class="p">(</span><span class="n">firmware_name</span><span class="p">))</span>
+        <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="ne">RuntimeError</span><span class="p">,</span> <span class="ne">NotImplementedError</span><span class="p">)</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"software_version not readable: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
+            <span class="n">value</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_collect_named_properties</span><span class="p">([</span><span class="n">firmware_name</span><span class="p">],</span> <span class="n">settle</span><span class="o">=</span><span class="mf">3.0</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                <span class="n">firmware_name</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+            <span class="n">info</span><span class="p">[</span><span class="s2">"machine"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">value</span><span class="o">.</span><span class="n">split</span><span class="p">())</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">attr</span> <span class="ow">in</span> <span class="p">(</span>
+            <span class="p">(</span><span class="s2">"wifi_module"</span><span class="p">,</span> <span class="s2">"sw_version"</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">"wifi_module_updated_at"</span><span class="p">,</span> <span class="s2">"module_updated_at"</span><span class="p">),</span>
+        <span class="p">):</span>
+            <span class="n">extra</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">transport</span><span class="p">,</span> <span class="n">attr</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">extra</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">extra</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+                <span class="n">info</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">extra</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">info</span></div>
 
 
 <div class="viewcode-block" id="Device.health">
@@ -1121,8 +1203,15 @@
                 <span class="k">break</span>
         <span class="k">return</span> <span class="n">props</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_properties_by_name</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Flatten the transport's property snapshot to ``{name: value}``."""</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_properties_by_name</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">updated_at</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Flatten the transport's property snapshot to ``{name: value}``.</span>
+
+<span class="sd">        With ``updated_at`` the cloud's ``data_updated_at`` of each</span>
+<span class="sd">        datapoint is collected as ``{name: epoch}`` where the snapshot</span>
+<span class="sd">        carries it.</span>
+<span class="sd">        """</span>
         <span class="n">props</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_upstream_call</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">transport</span><span class="o">.</span><span class="n">get_properties</span><span class="p">)</span>
         <span class="n">raw</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">props</span><span class="p">,</span> <span class="s2">"raw"</span><span class="p">,</span> <span class="n">props</span><span class="p">)</span>
         <span class="n">out</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
@@ -1131,6 +1220,7 @@
                 <span class="n">prop</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"property"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
                 <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">prop</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
                     <span class="n">out</span><span class="p">[</span><span class="n">prop</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">prop</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"value"</span><span class="p">)</span>
+                    <span class="n">_note_updated_at</span><span class="p">(</span><span class="n">updated_at</span><span class="p">,</span> <span class="n">prop</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">key</span><span class="p">,</span> <span class="n">prop</span><span class="p">)</span>
                 <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">"name"</span> <span class="ow">in</span> <span class="n">entry</span><span class="p">:</span>
                     <span class="n">out</span><span class="p">[</span><span class="n">entry</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]]</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"value"</span><span class="p">)</span>
                 <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">"value"</span> <span class="ow">in</span> <span class="n">entry</span><span class="p">:</span>
@@ -1142,6 +1232,7 @@
                 <span class="n">prop</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"property"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
                 <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">prop</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="n">prop</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">):</span>
                     <span class="n">out</span><span class="p">[</span><span class="n">prop</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]]</span> <span class="o">=</span> <span class="n">prop</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"value"</span><span class="p">)</span>
+                    <span class="n">_note_updated_at</span><span class="p">(</span><span class="n">updated_at</span><span class="p">,</span> <span class="n">prop</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span> <span class="n">prop</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">out</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_recipe_property_name</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">profile_slot</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">beverage_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
@@ -1152,6 +1243,12 @@
 <span class="sd">        ``dNNN_&lt;prof&gt;_rec_&lt;label&gt;`` property with</span>
 <span class="sd">        ``NN = 38 + (prof-1)*21 + recipe_index``.</span>
 <span class="sd">        """</span>
+        <span class="n">indexed</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_recipe_datapoints</span><span class="o">.</span><span class="n">get</span><span class="p">((</span><span class="n">profile_slot</span><span class="p">,</span> <span class="n">beverage_id</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">indexed</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">beverage_id</span> <span class="ow">in</span> <span class="n">ecam_catalog</span><span class="o">.</span><span class="n">CUSTOM_SLOT_IDS</span><span class="p">:</span>
+            <span class="c1"># Custom recipes exist once for all profiles (tagged profile 1).</span>
+            <span class="n">indexed</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_recipe_datapoints</span><span class="o">.</span><span class="n">get</span><span class="p">((</span><span class="mi">1</span><span class="p">,</span> <span class="n">beverage_id</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">indexed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">indexed</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">recipe_beverage_order</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">catalog_datapoints</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">None</span>
         <span class="k">try</span><span class="p">:</span>
@@ -1495,7 +1592,10 @@
         <span class="n">entry</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">brew_entry</span><span class="p">(</span><span class="n">beverage_id</span><span class="p">)</span>
         <span class="n">known</span> <span class="o">=</span> <span class="n">beverage</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">bool</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">known</span> <span class="ow">and</span> <span class="n">catalog</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">known</span> <span class="o">=</span> <span class="n">beverage_id</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_declared</span><span class="p">()</span><span class="o">.</span><span class="n">beverages</span>
+            <span class="n">known</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">beverage_id</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_declared</span><span class="p">()</span><span class="o">.</span><span class="n">beverages</span>
+                <span class="ow">or</span> <span class="n">beverage_id</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_seeded_beverages</span>
+            <span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">known</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"unknown beverage_id: </span><span class="si">{</span><span class="n">beverage_id</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">beverage</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -1685,7 +1785,9 @@
 <span class="sd">        command-map order. Labels are resolved by callers</span>
 <span class="sd">        (command-map ``name`` → ``Beverage.name`` → ``Beverage &lt;id&gt;``).</span>
 <span class="sd">        """</span>
-        <span class="n">catalog</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_declared</span><span class="p">()</span>
+        <span class="n">declared</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_declared</span><span class="p">()</span><span class="o">.</span><span class="n">beverages</span>
+        <span class="n">seeded</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_seeded_beverages</span>
+        <span class="n">beverages</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">seeded</span><span class="p">,</span> <span class="o">**</span><span class="n">declared</span><span class="p">}</span>
         <span class="n">priority</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_priority_list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">current_profile</span> <span class="ow">or</span> <span class="mi">1</span><span class="p">,</span> <span class="n">fetch</span><span class="o">=</span><span class="n">fetch_priority</span><span class="p">)</span>
         <span class="n">rank</span> <span class="o">=</span> <span class="p">{</span><span class="n">bev</span><span class="p">:</span> <span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">bev</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">priority</span><span class="p">)}</span>
         <span class="n">map_order</span> <span class="o">=</span> <span class="p">{</span>
@@ -1693,10 +1795,20 @@
             <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">e</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">command_map</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
             <span class="k">if</span> <span class="s2">"beverage_id"</span> <span class="ow">in</span> <span class="n">e</span>
         <span class="p">}</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">defined</span><span class="p">(</span><span class="n">bev_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">bev</span><span class="p">:</span> <span class="n">ecam_catalog</span><span class="o">.</span><span class="n">Beverage</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># The snapshot knows whether a custom slot is programmed.</span>
+            <span class="k">return</span> <span class="n">seeded</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">bev_id</span><span class="p">,</span> <span class="n">bev</span><span class="p">)</span><span class="o">.</span><span class="n">defined</span>
+
         <span class="n">brewable</span> <span class="o">=</span> <span class="p">{</span>
             <span class="n">bev_id</span><span class="p">:</span> <span class="n">bev</span>
-            <span class="k">for</span> <span class="n">bev_id</span><span class="p">,</span> <span class="n">bev</span> <span class="ow">in</span> <span class="n">catalog</span><span class="o">.</span><span class="n">beverages</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
-            <span class="k">if</span> <span class="p">(</span><span class="n">bev_id</span> <span class="ow">in</span> <span class="n">rank</span> <span class="ow">or</span> <span class="n">bev_id</span> <span class="ow">in</span> <span class="n">map_order</span><span class="p">)</span> <span class="ow">and</span> <span class="n">bev</span><span class="o">.</span><span class="n">defined</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">False</span>
+            <span class="k">for</span> <span class="n">bev_id</span><span class="p">,</span> <span class="n">bev</span> <span class="ow">in</span> <span class="n">beverages</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+            <span class="k">if</span> <span class="p">(</span>
+                <span class="n">bev_id</span> <span class="ow">in</span> <span class="n">rank</span>
+                <span class="ow">or</span> <span class="n">bev_id</span> <span class="ow">in</span> <span class="n">map_order</span>
+                <span class="ow">or</span> <span class="p">(</span><span class="n">bev</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"custom"</span> <span class="ow">and</span> <span class="n">defined</span><span class="p">(</span><span class="n">bev_id</span><span class="p">,</span> <span class="n">bev</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">)</span>
+            <span class="p">)</span>
+            <span class="ow">and</span> <span class="n">defined</span><span class="p">(</span><span class="n">bev_id</span><span class="p">,</span> <span class="n">bev</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">False</span>
         <span class="p">}</span>
         <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span>
             <span class="n">brewable</span><span class="o">.</span><span class="n">values</span><span class="p">(),</span>
@@ -1767,10 +1879,12 @@
 <span class="sd">        counters against the transport's property snapshot.</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">statistics_source</span> <span class="o">==</span> <span class="s2">"cloud_counters"</span><span class="p">:</span>
-            <span class="n">props</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_properties_by_name</span><span class="p">()</span>
+            <span class="n">updated_at</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+            <span class="n">props</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_properties_by_name</span><span class="p">(</span><span class="n">updated_at</span><span class="p">)</span>
             <span class="n">report</span> <span class="o">=</span> <span class="n">ecam_statistics</span><span class="o">.</span><span class="n">interpret</span><span class="p">(</span>
                 <span class="p">[],</span> <span class="n">source</span><span class="o">=</span><span class="s2">"cloud_counters"</span><span class="p">,</span> <span class="n">complete</span><span class="o">=</span><span class="kc">True</span>
             <span class="p">)</span>
+            <span class="n">report</span><span class="o">.</span><span class="n">data_updated_at</span> <span class="o">=</span> <span class="n">ecam_statistics</span><span class="o">.</span><span class="n">newest_update</span><span class="p">(</span><span class="n">updated_at</span><span class="p">)</span>
             <span class="n">report</span><span class="o">.</span><span class="n">cloud_counters</span> <span class="o">=</span> <span class="n">ecam_statistics</span><span class="o">.</span><span class="n">resolve_cloud_counters</span><span class="p">(</span><span class="n">props</span><span class="p">)</span>
             <span class="n">report</span><span class="o">.</span><span class="n">breakdowns</span> <span class="o">=</span> <span class="n">ecam_statistics</span><span class="o">.</span><span class="n">resolve_cloud_breakdowns</span><span class="p">(</span><span class="n">props</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">report</span>
@@ -2545,6 +2659,7 @@
 <span class="sd">        the wrong amount; those stay a live read. Returns the number of</span>
 <span class="sd">        descriptors seeded (0 → the caller keeps the lazy LAN path).</span>
 <span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_index_recipe_datapoints</span><span class="p">(</span><span class="n">properties</span><span class="p">)</span>
         <span class="n">wanted</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">catalog_datapoints</span><span class="p">)</span>
         <span class="n">snapshot</span> <span class="o">=</span> <span class="p">{</span>
             <span class="n">name</span><span class="p">:</span> <span class="p">{</span><span class="s2">"value"</span><span class="p">:</span> <span class="n">value</span><span class="p">}</span>
@@ -2573,6 +2688,7 @@
                 <span class="k">if</span> <span class="n">order</span>
             <span class="p">}</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_priority_cache</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">priorities</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_favorite_cache</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">catalog</span><span class="o">.</span><span class="n">favorite_lists</span><span class="p">)</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
             <span class="s2">"cloud catalogue seed: </span><span class="si">%d</span><span class="s2"> descriptors cached, </span><span class="si">%d</span><span class="s2"> priority "</span>
             <span class="s2">"lists </span><span class="si">%s</span><span class="s2">, beverages parsed=</span><span class="si">%d</span><span class="s2">, stats=</span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
@@ -2585,9 +2701,82 @@
         <span class="k">return</span> <span class="n">seeded</span></div>
 
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_index_recipe_datapoints</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">properties</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Index profile-recipe datapoint names and extra beverages.</span>
+
+<span class="sd">        Striker machines publish every profile recipe to the cloud under</span>
+<span class="sd">        names without a usable formula, so the ``(profile, beverage)`` →</span>
+<span class="sd">        name index is taken from the blobs themselves. The values are not</span>
+<span class="sd">        kept: brews still read them live (``_fetch_profile_recipe``).</span>
+<span class="sd">        Beverages missing from the model table (cold brew, custom slots)</span>
+<span class="sd">        are remembered for ``beverage_catalog``.</span>
+<span class="sd">        """</span>
+        <span class="n">index</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="n">recipes</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="n">custom_names</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">blob</span> <span class="ow">in</span> <span class="n">ecam_catalog</span><span class="o">.</span><span class="n">iter_blobs</span><span class="p">(</span><span class="nb">dict</span><span class="p">(</span><span class="n">properties</span><span class="p">)):</span>
+            <span class="n">payload</span> <span class="o">=</span> <span class="n">blob</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"payload"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="p">(</span>
+                <span class="n">blob</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"crc_valid"</span><span class="p">)</span>
+                <span class="ow">and</span> <span class="n">blob</span><span class="p">[</span><span class="s2">"family"</span><span class="p">]</span> <span class="o">==</span> <span class="n">ecam_catalog</span><span class="o">.</span><span class="n">FAMILY_CUSTOM_NAMES</span>
+                <span class="ow">and</span> <span class="n">payload</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="p">):</span>
+                <span class="k">for</span> <span class="n">slot</span><span class="p">,</span> <span class="n">text</span> <span class="ow">in</span> <span class="n">ecam_catalog</span><span class="o">.</span><span class="n">decode_custom_names</span><span class="p">(</span><span class="n">payload</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                    <span class="n">custom_names</span><span class="p">[</span><span class="n">_CUSTOM_SLOT_BASE</span> <span class="o">+</span> <span class="n">slot</span><span class="p">]</span> <span class="o">=</span> <span class="n">text</span>
+                <span class="k">continue</span>
+            <span class="k">if</span> <span class="p">(</span>
+                <span class="n">blob</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"crc_valid"</span><span class="p">)</span>
+                <span class="ow">and</span> <span class="n">blob</span><span class="p">[</span><span class="s2">"family"</span><span class="p">]</span> <span class="o">==</span> <span class="n">ecam_catalog</span><span class="o">.</span><span class="n">FAMILY_PROFILE_RECIPE</span>
+                <span class="ow">and</span> <span class="n">payload</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">payload</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">2</span>
+            <span class="p">):</span>
+                <span class="n">index</span><span class="o">.</span><span class="n">setdefault</span><span class="p">((</span><span class="n">payload</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">payload</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span> <span class="n">name</span><span class="p">)</span>
+                <span class="n">recipes</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"value"</span><span class="p">:</span> <span class="n">properties</span><span class="p">[</span><span class="n">name</span><span class="p">]}</span>
+        <span class="k">if</span> <span class="n">custom_names</span><span class="p">:</span>
+            <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fetch_lock</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_custom_names</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">custom_names</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">index</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="n">declared</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_declared</span><span class="p">()</span><span class="o">.</span><span class="n">beverages</span>
+        <span class="n">extra</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="n">bev_id</span><span class="p">:</span> <span class="n">bev</span>
+            <span class="k">for</span> <span class="n">bev_id</span><span class="p">,</span> <span class="n">bev</span> <span class="ow">in</span> <span class="n">ecam_catalog</span><span class="o">.</span><span class="n">build_catalog</span><span class="p">(</span><span class="n">recipes</span><span class="p">)</span><span class="o">.</span><span class="n">beverages</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">bev_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">declared</span> <span class="ow">or</span> <span class="n">bev</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"custom"</span>
+        <span class="p">}</span>
+        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fetch_lock</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_recipe_datapoints</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">index</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_seeded_beverages</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">extra</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
+            <span class="s2">"cloud catalogue seed: </span><span class="si">%d</span><span class="s2"> recipe datapoints indexed, extra beverages </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
+            <span class="nb">len</span><span class="p">(</span><span class="n">index</span><span class="p">),</span>
+            <span class="nb">sorted</span><span class="p">(</span><span class="n">extra</span><span class="p">),</span>
+        <span class="p">)</span>
+
+<div class="viewcode-block" id="Device.custom_recipe_names">
+<a class="viewcode-back" href="../../../api/cremalink.domain.device.html#cremalink.Device.custom_recipe_names">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">custom_recipe_names</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Custom recipe names by beverage id, as the last cloud seed saw them."""</span>
+        <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_custom_names</span><span class="p">)</span></div>
+
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_priority_property_name</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">profile_slot</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">suffix</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"_</span><span class="si">{</span><span class="n">profile_slot</span><span class="si">}</span><span class="s2">_rec_priority"</span>
-        <span class="k">return</span> <span class="nb">next</span><span class="p">((</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">catalog_datapoints</span> <span class="k">if</span> <span class="n">n</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="n">suffix</span><span class="p">)),</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="c1"># Soul: ``dNNN_&lt;p&gt;_rec_priority``; striker: ``dNNN_recipe_priority_&lt;p&gt;``.</span>
+        <span class="n">suffixes</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"_</span><span class="si">{</span><span class="n">profile_slot</span><span class="si">}</span><span class="s2">_rec_priority"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"_recipe_priority_</span><span class="si">{</span><span class="n">profile_slot</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="nb">next</span><span class="p">((</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">catalog_datapoints</span> <span class="k">if</span> <span class="n">n</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="n">suffixes</span><span class="p">)),</span> <span class="kc">None</span><span class="p">)</span>
+
+<div class="viewcode-block" id="Device.favorite_beverages">
+<a class="viewcode-back" href="../../../api/cremalink.domain.device.html#cremalink.Device.favorite_beverages">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">favorite_beverages</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">profile_slot</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The profile's favourite drinks in favourite order, or ``None``.</span>
+
+<span class="sd">        Read from the cloud snapshot (``dNNN_favorite_priority_&lt;p&gt;``, family</span>
+<span class="sd">        ``0xAC``) together with the catalogue seed — no machine request.</span>
+<span class="sd">        ``None`` means unknown (no such datapoint, or no snapshot yet); an</span>
+<span class="sd">        empty list means the profile has no favourites.</span>
+<span class="sd">        """</span>
+        <span class="n">favorites</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_favorite_cache</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">profile_slot</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">current_profile</span> <span class="ow">or</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">favorites</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">favorites</span><span class="p">)</span></div>
+
 
 <div class="viewcode-block" id="Device.recipe_priority_loaded">
 <a class="viewcode-back" href="../../../api/cremalink.domain.device.html#cremalink.Device.recipe_priority_loaded">[docs]</a>
