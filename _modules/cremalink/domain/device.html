@@ -259,6 +259,10 @@
     <span class="n">machine_profile</span><span class="p">:</span> <span class="n">ecam_profiles_mod</span><span class="o">.</span><span class="n">MachineProfile</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">n_profiles</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>
     <span class="n">capabilities</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
+    <span class="c1">#: How many levels of a writable setting the model offers (map key</span>
+    <span class="c1">#: ``setting_levels``, e.g. ``{"temperature": 3}``); unlisted settings</span>
+    <span class="c1">#: offer their ``default_levels`` (or every option).</span>
+    <span class="n">setting_levels</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
     <span class="n">statistics_source</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"native"</span>
     <span class="n">statistics_datapoints</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
     <span class="n">settings_datapoints</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
@@ -453,6 +457,10 @@
             <span class="n">machine_profile</span><span class="o">=</span><span class="n">machine_profile</span><span class="p">,</span>
             <span class="n">n_profiles</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">map_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"n_profiles"</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">1</span><span class="p">),</span>
             <span class="n">capabilities</span><span class="o">=</span><span class="n">map_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"capabilities"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{},</span>
+            <span class="n">setting_levels</span><span class="o">=</span><span class="p">{</span>
+                <span class="n">key</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">count</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">count</span> <span class="ow">in</span> <span class="p">(</span><span class="n">map_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"setting_levels"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+            <span class="p">},</span>
             <span class="n">statistics_source</span><span class="o">=</span><span class="n">map_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"statistics_source"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"native"</span><span class="p">,</span>
             <span class="n">statistics_datapoints</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">map_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"statistics_datapoints"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]),</span>
             <span class="n">settings_datapoints</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">map_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"settings_datapoints"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]),</span>
@@ -2192,6 +2200,24 @@
             <span class="k">return</span> <span class="kc">False</span>
         <span class="k">return</span> <span class="n">status</span> <span class="ow">in</span> <span class="n">_STANDBY_STATUS_NAMES</span>
 
+<div class="viewcode-block" id="Device.setting_options">
+<a class="viewcode-back" href="../../../api/cremalink.domain.device.html#cremalink.Device.setting_options">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setting_options</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""The options of a writable setting this model offers (index -&gt; label).</span>
+
+<span class="sd">        The map's ``setting_levels`` caps how many levels count, like the app,</span>
+<span class="sd">        which offers as many coffee temperatures as the machine reports in</span>
+<span class="sd">        param 194 (three on the Eletta Explore, four on the Soul).</span>
+<span class="sd">        """</span>
+        <span class="n">setting</span> <span class="o">=</span> <span class="n">ecam_settings</span><span class="o">.</span><span class="n">SETTING_OPTION_MAPS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">setting</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"unknown setting </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">levels</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">setting_levels</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">setting</span><span class="o">.</span><span class="n">default_levels</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">levels</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="n">setting</span><span class="o">.</span><span class="n">options</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">{</span><span class="n">i</span><span class="p">:</span> <span class="n">label</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">label</span> <span class="ow">in</span> <span class="n">setting</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="n">levels</span><span class="p">}</span></div>
+
+
 <div class="viewcode-block" id="Device.set_setting">
 <a class="viewcode-back" href="../../../api/cremalink.domain.device.html#cremalink.Device.set_setting">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">set_setting</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">option_index</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
@@ -2219,10 +2245,11 @@
         <span class="n">setting</span> <span class="o">=</span> <span class="n">ecam_settings</span><span class="o">.</span><span class="n">SETTING_OPTION_MAPS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">setting</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"unknown setting </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">option_index</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">setting</span><span class="o">.</span><span class="n">options</span><span class="p">:</span>
+        <span class="n">options</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">setting_options</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">option_index</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">options</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">"option </span><span class="si">{</span><span class="n">option_index</span><span class="si">}</span><span class="s2"> out of range for </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2"> "</span>
-                <span class="sa">f</span><span class="s2">"(allowed: </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">setting</span><span class="o">.</span><span class="n">options</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span>
+                <span class="sa">f</span><span class="s2">"(allowed: </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">options</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span>
             <span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_write_setting_confirmed</span><span class="p">(</span>
             <span class="n">key</span><span class="p">,</span>

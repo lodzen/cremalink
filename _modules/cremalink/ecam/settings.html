@@ -106,12 +106,16 @@
     <span class="n">param_id</span><span class="p">:</span> <span class="nb">int</span>
     <span class="n">options</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span>  <span class="c1"># raw index -&gt; label</span>
     <span class="n">capability</span><span class="p">:</span> <span class="nb">str</span>  <span class="c1"># device-map `capabilities` flag gating the HA select</span>
-    <span class="n">datapoint_hint</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>  <span class="c1"># substring of the republished dNNN backing property</span></div>
+    <span class="n">datapoint_hint</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>  <span class="c1"># substring of the republished dNNN backing property</span>
+    <span class="c1">#: Levels a model offers unless its map's ``setting_levels`` says otherwise</span>
+    <span class="c1">#: (``None``: every option).</span>
+    <span class="n">default_levels</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></div>
 
 
 
-<span class="c1">#: Verified option maps (auto-off labels from the machine display; water</span>
-<span class="c1">#: hardness stores a 0-based index, displayed level = raw+1).</span>
+<span class="c1">#: Option maps (auto-off labels from the machine display; water hardness</span>
+<span class="c1">#: stores a 0-based index, displayed level = raw+1; coffee temperature levels</span>
+<span class="c1">#: as the app names them, the first three checked on the machine).</span>
 <span class="n">SETTING_OPTION_MAPS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">WritableSetting</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
     <span class="s2">"auto_off"</span><span class="p">:</span> <span class="n">WritableSetting</span><span class="p">(</span>
         <span class="n">key</span><span class="o">=</span><span class="s2">"auto_off"</span><span class="p">,</span>
@@ -128,6 +132,19 @@
         <span class="n">options</span><span class="o">=</span><span class="p">{</span><span class="mi">0</span><span class="p">:</span> <span class="s2">"level_1"</span><span class="p">,</span> <span class="mi">1</span><span class="p">:</span> <span class="s2">"level_2"</span><span class="p">,</span> <span class="mi">2</span><span class="p">:</span> <span class="s2">"level_3"</span><span class="p">,</span> <span class="mi">3</span><span class="p">:</span> <span class="s2">"level_4"</span><span class="p">},</span>
         <span class="n">capability</span><span class="o">=</span><span class="s2">"water_hardness_settings"</span><span class="p">,</span>
         <span class="n">datapoint_hint</span><span class="o">=</span><span class="s2">"water"</span><span class="p">,</span>
+    <span class="p">),</span>
+    <span class="c1"># Param 0x003D (``d281``), gated by the map's ``globalTemperature`` flag.</span>
+    <span class="c1"># The app offers as many levels as param 194 reports: three on the</span>
+    <span class="c1"># Eletta Explore, four (with "max") on the Soul; the map's</span>
+    <span class="c1"># ``setting_levels`` carries that count per model. Maps without it get</span>
+    <span class="c1"># the three levels every model with the setting offers.</span>
+    <span class="s2">"temperature"</span><span class="p">:</span> <span class="n">WritableSetting</span><span class="p">(</span>
+        <span class="n">key</span><span class="o">=</span><span class="s2">"temperature"</span><span class="p">,</span>
+        <span class="n">param_id</span><span class="o">=</span><span class="mh">0x003D</span><span class="p">,</span>
+        <span class="n">options</span><span class="o">=</span><span class="p">{</span><span class="mi">0</span><span class="p">:</span> <span class="s2">"low"</span><span class="p">,</span> <span class="mi">1</span><span class="p">:</span> <span class="s2">"medium"</span><span class="p">,</span> <span class="mi">2</span><span class="p">:</span> <span class="s2">"high"</span><span class="p">,</span> <span class="mi">3</span><span class="p">:</span> <span class="s2">"max"</span><span class="p">},</span>
+        <span class="n">capability</span><span class="o">=</span><span class="s2">"globalTemperature"</span><span class="p">,</span>
+        <span class="n">datapoint_hint</span><span class="o">=</span><span class="s2">"_temp"</span><span class="p">,</span>
+        <span class="n">default_levels</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
     <span class="p">),</span>
 <span class="p">}</span>
 
