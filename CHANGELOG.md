@@ -4,6 +4,10 @@
 
 Changes since 2.0.0.dev10:
 
+- **`CLOUD_COUNTER_USED_UP`:** names the maintenance percentages that
+  count used upward (`descale_percentage`, `filter_percentage`: 0 after
+  the maintenance, 100 when due), so integrations don't have to know
+  that themselves. The grounds container stays a fill level.
 - **`firmware_info()` works on LAN:** the machine firmware
   (`software_version` datapoint) is not in the server's property store
   until the machine republishes it, so a miss now triggers one
