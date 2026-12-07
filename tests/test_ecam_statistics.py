@@ -14,6 +14,7 @@ from cremalink.ecam.statistics import (
     CLOUD_COUNTER_USED_UP,
     candidate_datapoint,
     counter_breakdown,
+    datapoint_counter_backings,
     parse_counter_value,
     parse_water_volume_liters,
     resolve_cloud_breakdowns,
@@ -361,3 +362,138 @@ def test_used_up_counters_are_maintenance_percentages():
     assert CLOUD_COUNTER_USED_UP <= set(CLOUD_COUNTER_CANDIDATES)
     # The grounds container is a fill level, not a used-up counter.
     assert "grounds_container_percentage" not in CLOUD_COUNTER_USED_UP
+
+
+# --- Datapoint-only counters on native LAN machines ----------------------
+
+
+class LanScriptedTransport(ScriptedTransport):
+    """A2 paging transport plus a property store/request lane.
+
+    ``request_property`` only records the GET — the store is preloaded,
+    emulating a machine that republishes instantly.
+    """
+
+    def __init__(self, table, properties=None, **kwargs):
+        super().__init__(table, **kwargs)
+        self.properties = dict(properties or {})
+        self.requested: list[str] = []
+
+    def request_property(self, name):
+        self.requested.append(name)
+        return {}
+
+    def get_property(self, name):
+        if name not in self.properties:
+            return None
+        return {"value": self.properties[name]}
+
+
+SOUL_MAINTENANCE_DPS = [
+    "d510_ground_cnt_percentage",
+    "d511_ground_cnt_pod_space",
+    "d512_percentage_to_deca",
+    "d513_percentage_usage_fltr",
+    "d551_cnt_coffee_fondi",
+    "d555_water_filter_qty",
+    "d556_water_hardness",
+    "d825_descale_status",
+]
+
+
+def _lan_device(table, properties, statistics_datapoints, **kwargs):
+    return Device(
+        transport=LanScriptedTransport(table, properties),
+        statistics_datapoints=statistics_datapoints,
+        response_timeout=0.01,
+        response_poll=0.001,
+        **kwargs,
+    )
+
+
+def test_datapoint_counter_backings_resolve_map_names():
+    backings = datapoint_counter_backings(SOUL_MAINTENANCE_DPS)
+    # Trimmed 2026-12-07: only the display-verified levels + the descale
+    # flag are worth their queue cost; d551/d555/d556 semantics are
+    # unverified (non-monotonic / implausible-constant / static config).
+    assert backings == {
+        "grounds_container_percentage": "d510_ground_cnt_percentage",
+        "descale_percentage": "d512_percentage_to_deca",
+        "filter_percentage": "d513_percentage_usage_fltr",
+        "descale_status": "d825_descale_status",
+    }
+
+
+def test_datapoint_counter_backings_skip_absent_datapoints():
+    backings = datapoint_counter_backings(["d510_ground_cnt_percentage"])
+    assert backings == {"grounds_container_percentage": "d510_ground_cnt_percentage"}
+    assert datapoint_counter_backings([]) == {}
+
+
+def test_native_statistics_merge_datapoint_counters():
+    """Awake-Soul values as captured 2026-12-07 (lan_maintenance_awake)."""
+    properties = {
+        "d510_ground_cnt_percentage": 53,
+        "d512_percentage_to_deca": 33,
+        "d513_percentage_usage_fltr": 0,
+        "d551_cnt_coffee_fondi": 1263,
+        "d556_water_hardness": 1,
+        "d825_descale_status": 0,
+    }
+    device = _lan_device({105: 4, 3000: 42}, properties, SOUL_MAINTENANCE_DPS)
+    report = device.get_statistics()
+    assert report.source == "native"
+    assert report.entries[105].value == 4
+    assert report.cloud_counters["grounds_container_percentage"] == 53
+    assert report.cloud_counters["descale_percentage"] == 33
+    assert report.cloud_counters["filter_percentage"] == 0
+    assert report.cloud_counters["descale_status"] == 0
+    # no A2 twin counters are fetched over the datapoint lane
+    assert "descales" not in report.cloud_counters
+    assert "total_beverages" not in report.cloud_counters
+    # trimmed logicals stay out even when the machine answers their
+    # datapoints — the lane only fetches the DATAPOINT_ONLY set
+    assert "grounds_counter" not in report.cloud_counters
+    assert "water_hardness" not in report.cloud_counters
+    assert "water_filter_quantity" not in report.cloud_counters
+
+
+def test_datapoint_counters_use_only_backing_names():
+    properties = {
+        "d510_ground_cnt_percentage": 53,
+        "d512_percentage_to_deca": 33,
+        "d513_percentage_usage_fltr": 0,
+        "d551_cnt_coffee_fondi": 1263,
+        "d555_water_filter_qty": 2000,
+        "d556_water_hardness": 1,
+        "d825_descale_status": 0,
+    }
+    device = _lan_device({105: 4}, properties, SOUL_MAINTENANCE_DPS)
+    device.get_statistics()
+    requested = set(device.transport.requested)
+    # every requested name backs a DATAPOINT_ONLY counter, nothing else —
+    # trimmed 2026-12-07 to the verified maintenance levels + descale flag
+    assert requested == {
+        "d510_ground_cnt_percentage",
+        "d512_percentage_to_deca",
+        "d513_percentage_usage_fltr",
+        "d825_descale_status",
+    }
+
+
+def test_datapoint_counters_skipped_without_property_requests():
+    device = Device(
+        transport=ScriptedTransport({105: 4}),
+        statistics_datapoints=list(SOUL_MAINTENANCE_DPS),
+        response_timeout=0.01,
+        response_poll=0.001,
+    )
+    report = device.get_statistics()
+    assert report.cloud_counters == {}
+
+
+def test_datapoint_counters_skipped_when_map_backs_nothing():
+    device = _lan_device({105: 4}, {"d510_ground_cnt_percentage": 53}, [])
+    report = device.get_statistics()
+    assert report.cloud_counters == {}
+    assert device.transport.requested == []
