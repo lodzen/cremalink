@@ -1713,8 +1713,11 @@ class Device:
         """Fetch the machine's usage statistics.
 
         ``statistics_source == "native"`` maps page the ``0xA2`` table via
-        the response mailbox; ``"cloud_counters"`` maps resolve logical
-        counters against the transport's property snapshot.
+        the response mailbox and — on transports with property requests
+        — merge the datapoint-only counters (maintenance percentages and
+        levels, no ``0xA2`` twin) into ``report.cloud_counters``;
+        ``"cloud_counters"`` maps resolve logical counters against the
+        transport's property snapshot.
         """
         if self.statistics_source == "cloud_counters":
             updated_at: dict[str, float] = {}
@@ -1753,9 +1756,44 @@ class Device:
             if len(page) < count:
                 break
             start = page[-1][0] + 1
-        return ecam_statistics.interpret(
+        report = ecam_statistics.interpret(
             sorted(entries.items()), source="native", complete=True
         )
+        report.cloud_counters = self._fetch_datapoint_counters()
+        return report
+
+    def _fetch_datapoint_counters(self) -> dict[str, int | float | None]:
+        """LAN GETs for the logical counters without a native 0xA2 twin.
+
+        The maintenance percentages/levels exist only as datapoints —
+        they are not part of the ``0xA2`` table. Live-verified on an
+        awake PrimaDonna Soul 2026-12-07 (cloud-properties.md
+        "Maintenance percentages"): the per-name GETs answer real values;
+        in standby the MCU answers template zeros, so callers must skip
+        this fetch while the machine sleeps. Restricted to
+        ``DATAPOINT_ONLY_COUNTERS`` because every GET costs one
+        command-queue slot at one slot per machine poll (protocol.md
+        §14.12) — counters with an A2 twin come free with the paging.
+        """
+        if self._property_requester() is None:
+            return {}
+        backings = ecam_statistics.datapoint_counter_backings(
+            self.statistics_datapoints
+        )
+        if not backings:
+            return {}
+        names = sorted(set(backings.values()))
+        # settle≈3.5 s/name covers the one-GET-per-poll drain (~1.3 s)
+        # plus monitor traffic interleaving the same queue. The wait is
+        # free — only the GET count costs the machine. Note: the lost
+        # counters of the 2026-12-07 live runs were NOT a budget problem
+        # but the server's zero-value drop (fixed in state.py
+        # handle_datapoint, see cloud-properties.md "Zero-valued
+        # republishes"); the generous budget stays because drain plus
+        # monitor interleaving is genuinely tight at ~1.3 s/GET.
+        props = self._collect_named_properties(names, settle=3.5)
+        resolved = ecam_statistics.resolve_cloud_counters(props)
+        return {k: v for k, v in resolved.items() if k in backings}
 
     # --- profiles ---
     def get_profiles(self) -> list[ecam_profile_parser.ProfileSlot]:

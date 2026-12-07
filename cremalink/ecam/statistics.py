@@ -31,12 +31,14 @@ __all__ = [
     "CLOUD_COUNTER_CANDIDATES",
     "CLOUD_COUNTER_PERCENTAGES",
     "CLOUD_COUNTER_USED_UP",
+    "DATAPOINT_ONLY_COUNTERS",
     "MEASUREMENT_WATER_LITERS",
     "STAT_LABELS",
     "StatisticEntry",
     "StatisticsReport",
     "candidate_datapoint",
     "counter_breakdown",
+    "datapoint_counter_backings",
     "decode_a2_page",
     "interpret",
     "parse_counter_value",
@@ -110,7 +112,9 @@ class StatisticsReport:
     #: when the cloud last received a statistics datapoint from the machine
     #: (epoch); ``None`` where the transport has no per-datapoint times
     data_updated_at: float | None = None
-    #: logical cloud counters when source == "cloud_counters"
+    #: logical datapoint counters — full set when source is
+    #: "cloud_counters"; on native LAN fetches only the
+    #: ``DATAPOINT_ONLY_COUNTERS`` subset (no 0xA2 twin) is filled
     cloud_counters: dict[str, int | float | None] = field(default_factory=dict)
     #: per-counter JSON breakdowns (Eletta aggregated counters)
     breakdowns: dict[str, dict] = field(default_factory=dict)
@@ -231,6 +235,58 @@ CLOUD_COUNTER_PERCENTAGES = frozenset(
 #: (used or left) is up to the caller. The grounds container percentage is a
 #: fill level and not part of this set.
 CLOUD_COUNTER_USED_UP = frozenset({"descale_percentage", "filter_percentage"})
+
+#: Logical counters with no native ``0xA2`` twin. On LAN-capable native
+#: machines these are the only datapoint counters worth their queue cost
+#: — one property GET per machine poll, protocol.md §14.12 — because
+#: every other logical counter duplicates an A2 statistic the paging
+#: fetch already delivers (beverage counts, descales, water, filters).
+#: Live-verified 2026-12-07 on an awake PrimaDonna Soul: the backing
+#: per-name GETs answer real values matching the cloud mirror
+#: (cloud-properties.md "Maintenance percentages"). In standby the same
+#: GETs answer template zeros — callers must not fetch them while the
+#: machine sleeps.
+#: Trimmed 2026-12-07 to the display-verified maintenance levels plus
+#: the descale flag. Each backing costs one machine poll cycle per
+#: fetch (protocol.md §14.14 — no batching exists), and the dropped
+#: four were not trustworthy enough to show: ``grounds_counter``
+#: (d551) decreased week-over-week twice, so it is no lifetime counter
+#: and its reset rule is unknown; ``water_filter_quantity`` (d555)
+#: read a constant implausible 1 in every observation;
+#: ``water_hardness`` (d556) is a static configuration value, not a
+#: consumable, and never resolved over LAN. Cloud-counters maps are
+#: unaffected — they resolve whatever their datapoint cache already
+#: carries at zero machine cost.
+DATAPOINT_ONLY_COUNTERS = frozenset(
+    {
+        "grounds_container_percentage",
+        "descale_percentage",
+        "filter_percentage",
+        "descale_status",
+    }
+)
+
+
+def datapoint_counter_backings(
+    statistics_datapoints: Iterable[str],
+) -> dict[str, str]:
+    """``{logical: datapoint_name}`` for the :data:`DATAPOINT_ONLY_COUNTERS`
+    a machine map backs.
+
+    First present candidate wins, same rule as
+    :func:`resolve_cloud_counters`. The result drives both the LAN fetch
+    (which names to GET) and entity creation (which logicals exist), so
+    the two never disagree.
+    """
+    names = set(statistics_datapoints)
+    out: dict[str, str] = {}
+    for logical in sorted(DATAPOINT_ONLY_COUNTERS):
+        for candidate in CLOUD_COUNTER_CANDIDATES.get(logical, []):
+            name = candidate_datapoint(candidate)
+            if name in names:
+                out[logical] = name
+                break
+    return out
 
 
 def candidate_datapoint(candidate: str) -> str:

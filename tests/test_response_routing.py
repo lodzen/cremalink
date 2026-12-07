@@ -84,6 +84,19 @@ class TestDatapointRouting:
         named = _run(state.get_named_property("d282_mchn_sett_aoff"))
         assert named["value"] == "0JU="
 
+    def test_zero_valued_property_is_stored(self):
+        # Live-verified 2026-12-07: the Soul republishes zero-valued
+        # datapoints as numeric 0 (d513_percentage_usage_fltr,
+        # d825_descale_status — captures/lan_brew_counter_*.json). A
+        # truthiness gate here dropped them, so get_property 404'd and
+        # the statistics datapoint lane never resolved zero counters.
+        state = _state()
+        _run(state.handle_datapoint(_dp("d513_percentage_usage_fltr", 0)))
+        snap = _run(state.snapshot_monitor())
+        assert snap["monitor_b64"] is None
+        named = _run(state.get_named_property("d513_percentage_usage_fltr"))
+        assert named["value"] == 0
+
     def test_monitor_datapoint_still_monitor(self):
         state = _state()
         _run(state.handle_datapoint(_dp("d302_monitor", "QUJD")))

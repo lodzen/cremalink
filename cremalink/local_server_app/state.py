@@ -604,7 +604,7 @@ class LocalServerState:
             name = data_block.get("name")
             value = data_block.get("value")
             if (
-                value
+                value is not None
                 and name
                 and name
                 not in (
@@ -616,7 +616,7 @@ class LocalServerState:
                 self._store_named_value(name, data_block)
                 self.log("property_datapoint", {"name": name}, level=logging.DEBUG)
                 return
-            if value and name in (
+            if value is not None and name in (
                 self.data_response_property_name,
                 "app_data_response",
             ):
