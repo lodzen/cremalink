@@ -387,6 +387,15 @@
     "type": "ECAM 610.75.MB"
   },
   "monitor_profile": {
+    "drink_phases": {
+      "7": {
+        "4": "grinding",
+        "6": "preparing",
+        "11": "dispensing",
+        "13": "finished",
+        "14": "finished"
+      }
+    },
     "enums": {
       "accessory": {
         "0": "none",

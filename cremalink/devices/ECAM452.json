@@ -511,6 +511,30 @@
     ]
   },
   "monitor_profile": {
+    "drink_phases": {
+      "7": {
+        "4": "grinding",
+        "5": "preparing",
+        "6": "preparing",
+        "7": "heating_water",
+        "8": "pre_infusion",
+        "9": "preparing",
+        "10": "preparing",
+        "11": "dispensing",
+        "13": "finished",
+        "14": "finished"
+      },
+      "10": {
+        "1": "steam",
+        "2": "grinding",
+        "4": "dispensing_milk",
+        "7": "grinding",
+        "default": "preparing"
+      },
+      "11": {
+        "default": "hot_water"
+      }
+    },
     "enums": {
       "accessory": {
         "0": "none",
