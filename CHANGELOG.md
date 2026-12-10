@@ -4,6 +4,14 @@
 
 - **Eletta Explore is detected automatically:** `detect_model_id()` maps the
   OEM id `DL-striker-cb` to the `ECAM452` device map (cremalink-ha#19).
+- **Model-specific switch bits:** a device map can name switch bits that
+  mean something else on that model (`monitor_bits.switch_names`);
+  `Device.switch_bits` and the view of `Device.get_monitor()` use them.
+  Eletta Explore (ECAM452): bit 9 is the hot milk carafe on clean (was
+  listed as a chocolate tank, which the map excludes), 11 the cold milk
+  carafe, 15 the cold carafe on clean. Bit 8 keeps its key
+  `milk_carafe_present`; on this model it is the hot carafe. Other maps
+  keep the documented bits.
 
 ## 2.0.0
 
