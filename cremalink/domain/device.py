@@ -240,6 +240,12 @@ class Device:
     _recipe_datapoints: dict[tuple[int, int], str] = field(
         default_factory=dict, init=False, repr=False
     )
+    #: Beverage ids of the profile recipes (any profile) in the latest
+    #: snapshot that had any; replaced as a whole so ``has_recipe`` reads it
+    #: without the fetch lock. ``None`` until such a snapshot was seeded.
+    _recipe_beverage_ids: frozenset[int] | None = field(
+        default=None, init=False, repr=False
+    )
     #: Beverages a cloud snapshot showed beyond the model table (cold brew)
     #: plus the custom slots with their ``defined`` state, merged into
     #: ``beverage_catalog``.
@@ -1636,6 +1642,27 @@ class Device:
         """
         return self.brew_entry(beverage_id).get("mug_variant") is True
 
+    def has_recipe(self, beverage_id: int) -> bool | None:
+        """Whether the machine publishes a profile recipe for ``beverage_id``.
+
+        A machine fact from the latest properties snapshot with profile
+        recipes (``seed_catalog_from_properties``), not a display rule:
+
+        - ``True``: that snapshot has a profile recipe datapoint for this
+          beverage id (any profile counts);
+        - ``False``: that snapshot has profile recipes, none for this id;
+        - ``None``: unknown, no snapshot with profile recipes yet.
+
+        The beverage id comes from the decoded ``0xA6`` payload, not from the
+        datapoint name (names carry slot indices on some models). The
+        drink-menu order is not used: it does not list every drink the
+        machine has a recipe for. Custom slots (230-235) can publish a zeroed
+        recipe while empty, so ``True`` does not mean a slot is programmed;
+        that is ``Beverage.defined`` in ``beverage_catalog``.
+        """
+        ids = self._recipe_beverage_ids
+        return None if ids is None else beverage_id in ids
+
     def beverage_catalog(
         self, *, fetch_priority: bool = True
     ) -> list[ecam_catalog.Beverage]:
@@ -2579,6 +2606,7 @@ class Device:
         }
         with self._fetch_lock:
             self._recipe_datapoints.update(index)
+            self._recipe_beverage_ids = frozenset(bev for _, bev in index)
             self._seeded_beverages.update(extra)
         logger.debug(
             "cloud catalogue seed: %d recipe datapoints indexed, extra beverages %s",

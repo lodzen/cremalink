@@ -4,6 +4,12 @@
 
 Changes since 2.0.0.dev10:
 
+- **`Device.has_recipe(beverage_id)`:** whether the machine publishes a
+  profile recipe for a drink, from the latest properties snapshot with
+  profile recipes (`seed_catalog_from_properties`): `True` for any profile,
+  `False` when that snapshot has none for it, `None` before such a
+  snapshot. The beverage id comes from the decoded recipe, not from the
+  datapoint name.
 - **`CLOUD_COUNTER_USED_UP`:** names the maintenance percentages that
   count used upward (`descale_percentage`, `filter_percentage`: 0 after
   the maintenance, 100 when due), so integrations don't have to know
