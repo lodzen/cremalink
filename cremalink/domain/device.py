@@ -296,6 +296,11 @@ class Device:
     #: (a command sent with an app's id kept that registration alive).
     app_id_refresh_min_seconds: float = 60.0
     _app_id_last_refresh_frame: float = field(default=0.0, init=False, repr=False)
+    #: ``keep_registration_alive`` acts once the last registration/refresh is
+    #: older than this. Must stay below ``app_id_refresh_seconds``.
+    app_id_keepalive_seconds: float = 180.0
+    # Unix time ``keep_registration_alive`` last looked at the registration.
+    _app_id_keepalive_checked_at: float = field(default=0.0, init=False, repr=False)
     # Serialises registration and session announces: Home Assistant runs
     # several executor jobs at once on setup, and each one used to register.
     _app_id_lock: threading.RLock = field(
@@ -424,6 +429,60 @@ class Device:
     def refresh_monitor(self) -> Any:
         """Requests a refresh of the device's monitoring data."""
         return self._upstream_call(self.transport.refresh_monitor)
+
+    def keep_registration_alive(self) -> None:
+        """Keep our app-id registration alive between commands.
+
+        The machine drops a registration ~300 s after the last frame with its
+        id, and reading the monitor does not extend it. The next command then
+        has to register first and wait for the machine. Call this every 30 s
+        or so (e.g. on every poll) while the machine is awake and in use: it
+        renews the registration before it lapses, or registers when there is
+        none.
+
+        While another app's id is shown, or the id cannot be read, nothing is
+        sent. The other way round the De'Longhi app cannot connect while ours
+        is kept alive, so stop calling it when nobody uses the machine.
+
+        Does nothing on machines without an app-id registration. When it has
+        to register it blocks like a command does, and commands sent meanwhile
+        wait for it. Errors are only logged; the next command registers as
+        usual.
+        """
+        if not self.property_map.get("app_id"):
+            return
+        if not self._app_id_lock.acquire(blocking=False):
+            return  # a command is taking care of the registration right now
+        try:
+            self._keep_registration_alive_locked()
+        except (OSError, ValueError, RuntimeError) as err:
+            logger.debug("registration keep-alive failed: %s", err)
+        finally:
+            self._app_id_lock.release()
+
+    def _keep_registration_alive_locked(self) -> None:
+        now = time.time()
+        age = now - self._app_id_refreshed_at
+        if age < self.app_id_keepalive_seconds:
+            return
+        # Without a registration of ours, look at most once a minute.
+        if now - self._app_id_keepalive_checked_at < self.app_id_refresh_min_seconds:
+            return
+        self._app_id_keepalive_checked_at = now
+        own = hex_to_signed_decimal(APP_ID_HEX)
+        value, _ = self._app_id_property()
+        if value not in ("0", own):
+            logger.debug("app_id is %s; keep-alive skipped", value)
+            return
+        if value == own and age < self.app_id_refresh_seconds:
+            # The cloud can keep showing our id after the machine dropped it,
+            # and the machine ignores a refresh then. Registering as well
+            # brings such a registration back.
+            self._register_app_id(APP_ID_HEX)
+            self._refresh_app_id()
+            self._app_id_refreshed_at = self._app_id_last_refresh_frame = time.time()
+            return
+        self._ensure_app_id_locked()
 
     def get_properties(self) -> Any:
         """Fetches all available properties from the device."""

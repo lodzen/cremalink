@@ -9,6 +9,11 @@ Changes since 2.0.0.dev10:
   be confirmed (`app_id_confirm_unregistered_seconds`) and is sent once
   more in between, in case the first one got lost. At most once a minute
   if the machine doesn't answer. All other waits are unchanged.
+- **`Device.keep_registration_alive()`:** keeps the app-id registration from
+  lapsing between commands (~300 s without a frame), so the next command
+  doesn't have to register first. Meant to be called regularly while the
+  machine is in use; sends nothing while another app holds the machine or
+  on machines without an app-id registration.
 - **`Device.has_recipe(beverage_id)`:** whether the machine publishes a
   profile recipe for a drink, from the latest properties snapshot with
   profile recipes (`seed_catalog_from_properties`): `True` for any profile,

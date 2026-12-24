@@ -23,6 +23,7 @@ OWN = hex_to_signed_decimal(APP_ID_HEX)
 FOREIGN_HEX = "12345678"
 FOREIGN = hex_to_signed_decimal(FOREIGN_HEX)
 STRIKER_MAP = Path(cremalink.__file__).parent / "devices" / "ECAM452.json"
+SOUL_MAP = STRIKER_MAP.with_name("ECAM610.json")
 REGISTER = "app_device_connected"
 
 
@@ -372,3 +373,125 @@ def test_long_waits_do_not_add_up(monkeypatch):
 
     long, short = dev.app_id_confirm_unregistered_seconds, dev.app_id_confirm_seconds
     assert waits == [long, short, long]
+
+
+REFRESH = bytes.fromhex("0d07840f0302")
+
+
+def test_keep_alive_registers_when_nobody_is_registered():
+    cloud = FakeCloud("0")
+    dev = _device(cloud)
+
+    dev.keep_registration_alive()
+
+    assert [prop for prop, _ in cloud.sent] == [REGISTER]
+
+
+def test_keep_alive_renews_before_the_registration_lapses(monkeypatch):
+    clock = _fake_clock(monkeypatch)
+    cloud = FakeCloud("0")
+    dev = _device(cloud)
+    dev.send_command("0d07840f02015512")
+    sent_before = len(cloud.sent)
+
+    dev.keep_registration_alive()  # still fresh
+    assert len(cloud.sent) == sent_before
+
+    for _ in range(3):
+        clock[0] += dev.app_id_keepalive_seconds + 1
+        sent_before = len(cloud.sent)
+        dev.keep_registration_alive()
+        # Both: the refresh alone would be ignored if the machine had dropped
+        # the registration while the cloud still shows our id.
+        new = cloud.sent[sent_before:]
+        assert [prop == REGISTER for prop, _ in new] == [True, False]
+        assert new[1][1].startswith(REFRESH)
+        assert cloud.last_trailer() == APP_ID_HEX
+
+    # The point of it: the next command goes out without registering first.
+    clock[0] += dev.app_id_keepalive_seconds - 1
+    sent_before = len(cloud.sent)
+    dev.send_command("0d07840f02015512")
+    assert all(prop != REGISTER for prop, _ in cloud.sent[sent_before:])
+
+
+@pytest.mark.parametrize("registered_before", [False, True])
+def test_keep_alive_waits_when_it_cannot_trust_our_id(monkeypatch, registered_before):
+    # Our id may be a leftover: after a restart of this process, or when the
+    # last command is longer ago than a registration lasts.
+    clock = _fake_clock(monkeypatch)
+    cloud = FakeCloud(OWN, machine_answers=False)
+    dev = _device(cloud)
+    dev.app_id_confirm_own_seconds = 5.0
+    dev.app_id_confirm_poll = 3.0  # 0 would never advance the fake clock
+    if registered_before:
+        dev.send_command("0d07840f02015512")
+        clock[0] += 7200
+    start = clock[0]
+    sent_before = len(cloud.sent)
+
+    dev.keep_registration_alive()
+
+    assert [prop for prop, _ in cloud.sent[sent_before:]] == [REGISTER]
+    assert clock[0] - start == 5.0
+
+
+def test_keep_alive_sends_nothing_while_another_app_is_registered(monkeypatch):
+    # A frame with the other app's id would extend its registration, so ours
+    # could never take over.
+    clock = _fake_clock(monkeypatch)
+    cloud = FakeCloud(FOREIGN)
+    dev = _device(cloud)
+
+    dev.keep_registration_alive()
+    clock[0] += dev.app_id_refresh_min_seconds + 1
+    dev.keep_registration_alive()
+    assert cloud.sent == []
+
+    cloud.props["app_id"]["value"] = "0"  # the other app's registration lapsed
+    clock[0] += dev.app_id_refresh_min_seconds + 1
+    dev.keep_registration_alive()
+    assert cloud.registrations() == 1
+
+
+def test_keep_alive_looks_at_most_once_a_minute():
+    lan = FakeLan(FOREIGN)
+    dev = _device(lan)
+
+    dev.keep_registration_alive()
+    dev.keep_registration_alive()
+
+    assert lan.reads == 1
+
+
+def test_keep_alive_does_not_queue_behind_a_command():
+    import threading
+
+    lan = FakeLan("0")
+    dev = _device(lan)
+    with dev._app_id_lock:  # a command is registering in another thread
+        thread = threading.Thread(target=dev.keep_registration_alive)
+        thread.start()
+        thread.join(timeout=5)
+        assert not thread.is_alive()
+
+    assert lan.reads == 0
+    assert lan.sent == []
+
+
+def test_keep_alive_does_not_raise_when_the_cloud_fails():
+    class BrokenCloud(FakeCloud):
+        def send_command(self, command, alternative_property=None):
+            raise OSError("cloud down")
+
+    _device(BrokenCloud("0")).keep_registration_alive()
+
+
+def test_keep_alive_ignores_machines_without_an_app_id():
+    lan = FakeLan("0")
+    dev = Device.from_map(lan, device_map_path=str(SOUL_MAP))
+
+    dev.keep_registration_alive()
+
+    assert lan.sent == []
+    assert lan.reads == 0
