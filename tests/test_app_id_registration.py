@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import base64
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -63,6 +64,7 @@ def _device(cloud: FakeCloud) -> Device:
     dev = Device.from_map(cloud, device_map_path=str(STRIKER_MAP))
     dev.app_id_confirm_seconds = 0.05
     dev.app_id_confirm_own_seconds = 0.05
+    dev.app_id_confirm_unregistered_seconds = 0.05
     dev.app_id_confirm_poll = 0.0
     return dev
 
@@ -255,5 +257,118 @@ def test_unconfirmed_registration_checks_only_a_few_times(monkeypatch):
     with pytest.raises(ConnectionError):
         dev.send_command("0d07840f02015512")
 
-    # 10 s window with checks every 3 s: a handful of reads, not one per second.
-    assert lan.reads <= 10
+    # 25 s window with checks every 3 s: a handful of reads, not one per second.
+    assert lan.reads <= 15
+
+
+def _fake_clock(monkeypatch) -> list[float]:
+    """Let ``sleep`` advance ``time`` and ``monotonic`` without waiting."""
+    clock = [1_800_000_000.0]
+    monkeypatch.setattr(device_mod.time, "time", lambda: clock[0])
+    monkeypatch.setattr(device_mod.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(
+        device_mod.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + s)
+    )
+    return clock
+
+
+class LossyCloud(FakeCloud):
+    """The machine misses the first registration and answers the second."""
+
+    def send_command(self, command, alternative_property=None):
+        self.machine_answers = self.registrations() >= 1
+        return super().send_command(command, alternative_property)
+
+
+def test_lost_registration_is_sent_once_more(monkeypatch):
+    clock = _fake_clock(monkeypatch)
+    start = clock[0]
+    cloud = LossyCloud("0")
+    dev = Device.from_map(cloud, device_map_path=str(STRIKER_MAP))
+
+    dev.send_command("0d07840f02015512")
+
+    assert cloud.registrations() == 2
+    assert cloud.last_trailer() == APP_ID_HEX
+    assert clock[0] - start < dev.app_id_confirm_unregistered_seconds
+
+
+def test_registration_is_sent_at_most_twice(monkeypatch):
+    _fake_clock(monkeypatch)
+    cloud = FakeCloud("0", machine_answers=False)
+    dev = Device.from_map(cloud, device_map_path=str(STRIKER_MAP))
+
+    with pytest.raises(ConnectionError):
+        dev.send_command("0d07840f02015512")
+
+    assert cloud.registrations() == 2
+
+
+def test_failed_resend_keeps_waiting_for_the_first_registration(monkeypatch):
+    # The second POST fails (e.g. a 504 from the cloud) and the machine
+    # confirms the first one late: that still counts.
+    clock = _fake_clock(monkeypatch)
+    start = clock[0]
+
+    class GatewayTimeout(OSError):
+        response = SimpleNamespace(status_code=504)
+
+    class SlowCloud(FakeCloud):
+        def send_command(self, command, alternative_property=None):
+            if alternative_property == REGISTER and self.registrations() == 1:
+                raise GatewayTimeout("504")
+            return super().send_command(command, alternative_property)
+
+        def get_property(self, name):
+            if name == "app_id" and clock[0] - start >= 20:
+                self.props["app_id"] = {"value": OWN, "data_updated_at": "a1"}
+            return super().get_property(name)
+
+    cloud = SlowCloud("0", machine_answers=False)
+    dev = Device.from_map(cloud, device_map_path=str(STRIKER_MAP))
+
+    dev.send_command("0d07840f02015512")
+
+    assert cloud.last_trailer() == APP_ID_HEX
+
+
+def test_foreign_id_keeps_the_short_wait_and_one_registration(monkeypatch):
+    clock = _fake_clock(monkeypatch)
+    start = clock[0]
+    cloud = FakeCloud(FOREIGN, machine_answers=False)
+    dev = Device.from_map(cloud, device_map_path=str(STRIKER_MAP))
+
+    dev.send_command("0d07840f02015512")
+
+    assert cloud.registrations() == 1
+    assert cloud.last_trailer() == FOREIGN_HEX
+    assert clock[0] - start == dev.app_id_confirm_seconds
+
+
+def test_unreadable_app_id_keeps_the_short_wait(monkeypatch):
+    clock = _fake_clock(monkeypatch)
+    start = clock[0]
+    cloud = FakeCloud(None, machine_answers=False)
+    dev = Device.from_map(cloud, device_map_path=str(STRIKER_MAP))
+
+    with pytest.raises(ConnectionError):
+        dev.send_command("0d07840f02015512")
+
+    assert cloud.registrations() == 1
+    assert clock[0] - start == dev.app_id_confirm_seconds
+
+
+def test_long_waits_do_not_add_up(monkeypatch):
+    clock = _fake_clock(monkeypatch)
+    cloud = FakeCloud("0", machine_answers=False)
+    dev = Device.from_map(cloud, device_map_path=str(STRIKER_MAP))
+    waits = []
+    for pause in (0, 0, dev.app_id_refresh_min_seconds):
+        clock[0] += pause
+        start = clock[0]
+        with pytest.raises(ConnectionError):
+            dev.send_command("0d07840f02015512")
+        waits.append(clock[0] - start)
+
+    long, short = dev.app_id_confirm_unregistered_seconds, dev.app_id_confirm_seconds
+    assert waits == [long, short, long]

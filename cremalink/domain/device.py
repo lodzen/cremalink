@@ -277,6 +277,13 @@ class Device:
     #: seconds; a few spaced reads keep the request count low).
     app_id_confirm_seconds: float = 10.0
     app_id_confirm_poll: float = 3.0
+    #: Longer wait while the cloud shows nobody registered (``0``): the
+    #: confirmation can miss a 10 s window there. The registration is sent
+    #: once more after half the time in case the first one got lost. After
+    #: such a wait failed, the next ones are short again for a minute, so
+    #: several callers in a row don't add up long waits on a dead machine.
+    app_id_confirm_unregistered_seconds: float = 25.0
+    _app_id_long_wait_failed_at: float = field(default=0.0, init=False, repr=False)
     #: Shorter wait when the cloud already shows our id: a machine that
     #: still holds it republishes nothing, so the wait only costs time
     #: (seen live: no answer within 10 s). Real confirmations took 3–5 s.
@@ -637,12 +644,18 @@ class Device:
             return APP_ID_HEX
 
         self._app_id_refreshed_at = 0.0
-        timeout = (
-            self.app_id_confirm_own_seconds
-            if value == own
-            else self.app_id_confirm_seconds
+        long_wait = (
+            value == "0"
+            and now - self._app_id_long_wait_failed_at
+            >= self.app_id_refresh_min_seconds
         )
-        if self._register_and_confirm(timeout):
+        if value == own:
+            timeout = self.app_id_confirm_own_seconds
+        elif long_wait:
+            timeout = self.app_id_confirm_unregistered_seconds
+        else:
+            timeout = self.app_id_confirm_seconds
+        if self._register_and_confirm(timeout, resend=long_wait):
             self._app_id_refreshed_at = self._app_id_last_refresh_frame = time.time()
             return APP_ID_HEX
 
@@ -654,6 +667,8 @@ class Device:
             logger.info("app id registration renewed without machine echo")
             self._app_id_refreshed_at = self._app_id_last_refresh_frame = time.time()
             return APP_ID_HEX
+        if long_wait:
+            self._app_id_long_wait_failed_at = time.time()
         if isinstance(value, str) and value != "0":
             try:
                 foreign = signed_decimal_to_hex(value)
@@ -667,7 +682,7 @@ class Device:
         logger.warning("app id registration not confirmed by the machine")
         return None
 
-    def _register_and_confirm(self, timeout: float) -> bool:
+    def _register_and_confirm(self, timeout: float, *, resend: bool = False) -> bool:
         """Register our app id and wait up to ``timeout`` s for the machine.
 
         Confirmed once ``app_id`` shows our id and either it changed to our
@@ -675,6 +690,8 @@ class Device:
         registration (the machine answers a registration with a fresh
         monitor frame within seconds). Transports without timestamps (LAN
         returns bare values) can only confirm through the value change.
+        ``resend`` sends the registration once more at the first check after
+        half the time.
         """
         own = hex_to_signed_decimal(APP_ID_HEX)
         monitor = self.resolve_property("monitor", "monitor")
@@ -686,6 +703,14 @@ class Device:
             remaining = deadline - time.monotonic()
             if remaining <= 0 or not self._machine_reachable():
                 return False
+            if resend and remaining <= timeout / 2:
+                resend = False
+                try:
+                    self._register_app_id(APP_ID_HEX)
+                except (OSError, ValueError, RuntimeError) as err:
+                    # The first one may still be confirmed: keep waiting,
+                    # unless the failure marked the machine unreachable.
+                    logger.debug("re-sending the registration failed: %s", err)
             time.sleep(min(self.app_id_confirm_poll, remaining))
             value, app_id_updated = self._app_id_property()
             if value != own:

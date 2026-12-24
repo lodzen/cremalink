@@ -4,6 +4,11 @@
 
 Changes since 2.0.0.dev10:
 
+- **More patient app-id registration over the cloud:** when nobody is
+  registered (`app_id` is `0`), a registration has 25 s instead of 10 s to
+  be confirmed (`app_id_confirm_unregistered_seconds`) and is sent once
+  more in between, in case the first one got lost. At most once a minute
+  if the machine doesn't answer. All other waits are unchanged.
 - **`Device.has_recipe(beverage_id)`:** whether the machine publishes a
   profile recipe for a drink, from the latest properties snapshot with
   profile recipes (`seed_catalog_from_properties`): `True` for any profile,
