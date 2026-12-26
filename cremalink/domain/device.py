@@ -87,6 +87,17 @@ class RecipeParams:
     bounds: dict[int, tuple[int, int, int]]
     bean_slot: int | None = None
 
+    @property
+    def index_length(self) -> int | None:
+        """Stored ``INDEX_LENGTH(27)``, when the recipe carries it.
+
+        The WiFi-side Coffee Link classification treats value ``4`` on a
+        standard profile recipe as modified/"My Recipe"; values below 4
+        are the normal preset indices. This is only the machine
+        fact — callers decide how to present it (protocol.md §14.13).
+        """
+        return self.values.get(ecam_params.TAG_INDEX_LENGTH)
+
 
 @dataclass(frozen=True)
 class BeanSystem:
@@ -201,6 +212,10 @@ class Device:
     #: (ECAM452), so a shorter window reported accepted writes as failed
     #: and resent them. A confirmed write still returns as soon as seen.
     write_confirm_seconds: float = 45.0
+    #: Recipe-save confirmation window. Live Soul saves republished the
+    #: backing recipe in ~2 s; §14.11 treats no write republish within
+    #: ~10 s as a degraded session rather than eventual commit.
+    recipe_save_confirm_seconds: float = 10.0
     # Internal per-device session/response state (never shared).
     _session_gate: SessionGate | None = field(default=None, init=False, repr=False)
     # Last 0xA9-acknowledged profile index (0 = none acked yet).
@@ -979,6 +994,38 @@ class Device:
         return entry
 
     @staticmethod
+    def _entry_received_at(entry: Any) -> float | None:
+        """Best-effort freshness timestamp of a ``get_property`` result.
+
+        The LAN server stamps per-name republishes with ``received_at``;
+        cloud properties carry ISO ``data_updated_at``. Both shapes may be
+        nested inside ``value``/``raw``/``property`` wrappers depending on
+        the transport, so unwrap like ``_entry_value`` does. ``None`` means
+        the transport cannot prove freshness.
+        """
+        seen = 0
+        while isinstance(entry, dict) and seen < 5:
+            received = entry.get("received_at")
+            if isinstance(received, (int, float)):
+                return float(received)
+            stamp = entry.get("data_updated_at")
+            if isinstance(stamp, str):
+                try:
+                    return datetime.fromisoformat(stamp).timestamp()
+                except ValueError:
+                    pass
+            if isinstance(entry.get("value"), dict):
+                entry = entry["value"]
+            elif isinstance(entry.get("raw"), dict):
+                entry = entry["raw"]
+            elif isinstance(entry.get("property"), dict):
+                entry = entry["property"]
+            else:
+                break
+            seen += 1
+        return None
+
+    @staticmethod
     def _is_profile_names_datapoint(name: str) -> bool:
         """``a4f0`` profile-name blobs: ``dNNN_profiles_*`` (Soul) or
         ``dNNN_profile_name*`` (striker/ECAM452)."""
@@ -1160,6 +1207,30 @@ class Device:
             i += 1 + width
         return bytes(out) or None
 
+    @staticmethod
+    def _recipe_blob_values(blob: bytes) -> dict[int, int] | None:
+        """Filtered recipe TLV values of an ``a6f0`` blob, or ``None``."""
+        recipe = Device._brew_recipe_bytes(blob)
+        if recipe is None:
+            return None
+        return ecam_catalog.parse_tlv(recipe)
+
+    @staticmethod
+    def _nonmanagement_recipe_values(
+        values: Mapping[int, int],
+    ) -> dict[int, int]:
+        """Adjustable/protocol values save confirmation may exact-match.
+
+        Tags 27/28 ride the wire but are machine-managed/normalized; the
+        live Soul save rewrote tag 27 while persisting coffee correctly
+        (protocol.md §14.13), so they never participate in equality.
+        """
+        return {
+            pid: value
+            for pid, value in values.items()
+            if pid not in ecam_params.MANAGEMENT_PARAMS
+        }
+
     def _fetch_profile_recipe(
         self, profile_slot: int, beverage_id: int, datapoint: str | None = None
     ) -> bytes | None:
@@ -1230,6 +1301,427 @@ class Device:
             # Wait capped at the 3 s re-request cadence so a dropped
             # GET still gets retried inside the deadline.
             self._wait_datapoint(min(3.0, deadline - time.monotonic()))
+
+    def savable_recipe_params(self, beverage_id: int) -> tuple[int, ...]:
+        """Adjustable param ids :meth:`save_recipe` can persist for a drink.
+
+        A machine fact, empty when saving is unsupported. Save and reset
+        are only verified on the non-striker dialect over LAN (PrimaDonna
+        Soul, protocol.md §14.13). Striker machines (Eletta Explore) are
+        excluded: the app sends their cold drinks through a different
+        builder that leaves out the amounts (``Q``, DECODED.md), and
+        neither path was ever checked there. Whether a stored recipe is
+        an inversion recipe is only known from its values.
+        """
+        if (
+            self._property_requester() is None
+            or self._profile().key != ecam_profiles_mod.NON_STRIKER.key
+            or ecam_params.is_bean_beverage(beverage_id)
+            or beverage_id in ecam_catalog.CUSTOM_SLOT_IDS
+        ):
+            return ()
+        return tuple(ecam_params.PARAMS)
+
+    def _require_recipe_write_support(self) -> None:
+        """Refuse recipe writes on a machine family they are unverified on."""
+        profile = self._profile()
+        if profile.key != ecam_profiles_mod.NON_STRIKER.key:
+            raise ValueError(
+                f"saving and resetting recipes is not supported on "
+                f"{profile.key} machines"
+            )
+
+    def save_recipe(
+        self,
+        beverage_id: int,
+        profile_slot: int | None = None,
+        *,
+        overrides: Mapping[int, int] | None = None,
+        params: RecipeParams | None = None,
+    ) -> bool:
+        """Persist effective recipe parameters into the selected profile.
+
+        This uses the app's normal ``0x83`` ``SAVE_BEVERAGE`` mode — action
+        byte ``DONTCARE=0``, tail ``(profile << 2) | SAVE_BEVERAGE(1)`` —
+        with the same filtered TLV payload a transient brew would use
+        (protocol.md §14.13, research.md R1/R2/R18). ``overrides`` goes
+        through the same bounds/management-param validation as
+        :meth:`brew`; passing ``params`` reuses a prior
+        :meth:`recipe_params` result exactly as the brew path does.
+
+        Returns ``True`` only after the backing ``dNNN`` recipe blob has
+        republished and its non-management values match the sent effective
+        values. Tags 27/28 are excluded from that equality check because
+        the live Soul rewrote tag 27 machine-side while correctly
+        persisting coffee. A ``0x83`` ack is recorded when present but is
+        not sufficient confirmation; no matching fresh republish within
+        ``recipe_save_confirm_seconds`` returns ``False`` and invalidates
+        the session as degraded (§14.11). Inversion and BeanAdapt recipes
+        are rejected for v1: inversion command encoding overlaps the
+        profile low bit (§14.13), and BeanAdapt recipes live in
+        ``bs_recipe`` datapoints rather than this profile blob. The cloud
+        path is rejected as unresearched: v1 requires the LAN property
+        republish channel for confirmation. Unlike a transient brew, a
+        persistent save also fails closed when only descriptor defaults or
+        a static command-map recipe are available — writing those blind
+        could clobber the profile's machine-managed recipe fields.
+        """
+        if self._property_requester() is None:
+            raise ConnectionError(
+                "recipe saving requires the LAN property-republish channel; "
+                "the cloud save path is unresearched"
+            )
+        self._require_recipe_write_support()
+        if ecam_params.is_bean_beverage(beverage_id):
+            raise ValueError("bean-system recipe saving is not supported yet")
+        slot = self.current_profile or 1 if profile_slot is None else profile_slot
+        entry = self.brew_entry(beverage_id)
+        if params is not None and params.source != "profile":
+            raise ValueError(
+                "refusing to save descriptor-default parameters; read the "
+                "profile's stored recipe first"
+            )
+        values: dict[int, int] | None = dict(params.values) if params else None
+        recipe = None
+        if values is None:
+            # A persistent write must start from the machine's live recipe,
+            # never from the brew path's static command-map fallback.
+            recipe = self._fetch_brew_recipe(slot, beverage_id, False)
+            if recipe is None:
+                raise ConnectionError(
+                    f"no live profile-scoped recipe available for "
+                    f"(profile={slot}, beverage={beverage_id}); refusing a "
+                    "blind save"
+                )
+        frame = self._brew_params_frame(
+            beverage_id,
+            int(ecam_builder.BrewAction.DONTCARE),
+            slot,
+            int(ecam_builder.BrewCommand.SAVE_BEVERAGE),
+            recipe=recipe,
+            values=values,
+            params=params,
+            overrides=overrides,
+        )
+        # The frame is the exact wire payload; parsing it back keeps the
+        # confirmation tied to what was sent rather than to pre-filter
+        # session state (frame layout: header 6 bytes, tail+CRC 3 bytes).
+        wire_values = ecam_catalog.parse_tlv(frame[6:-3]) or {}
+        if wire_values.get(ecam_params.TAG_INVERSION) == 1:
+            raise ValueError(
+                "inversion recipe saving is not supported until the "
+                "tail-bit encoding is resolved"
+            )
+        datapoint = (
+            entry.get("recipe_datapoint")
+            if slot == int(entry.get("profile_slot", 1))
+            else None
+        ) or self._recipe_property_name(slot, beverage_id)
+        if datapoint is None:
+            raise ConnectionError(
+                f"no profile-scoped recipe datapoint available for "
+                f"(profile={slot}, beverage={beverage_id}); refusing an "
+                "unconfirmable save"
+            )
+
+        baseline_entry = None
+        baseline_values = None
+        baseline_received_at = None
+        try:
+            baseline_entry = self.transport.get_property(datapoint)
+        except (OSError, ValueError, RuntimeError) as err:
+            logger.debug(
+                "get_property(%s) before recipe save failed: %s", datapoint, err
+            )
+        if baseline_entry is not None:
+            baseline_raw = self._as_blob_bytes(self._entry_value(baseline_entry))
+            if baseline_raw is not None:
+                baseline_values = self._recipe_blob_values(baseline_raw)
+            baseline_received_at = self._entry_received_at(baseline_entry)
+
+        sent_at_wall = time.time()
+        self._send_gated(frame)
+        return self._confirm_recipe_write(
+            slot,
+            beverage_id,
+            datapoint,
+            wire_values,
+            self._nonmanagement_recipe_values(wire_values),
+            baseline_entry is not None,
+            baseline_values,
+            baseline_received_at,
+            sent_at_wall,
+            "save",
+        )
+
+    def _confirm_recipe_write(
+        self,
+        profile_slot: int,
+        beverage_id: int,
+        datapoint: str,
+        wire_values: Mapping[int, int],
+        expected_values: Mapping[int, int],
+        baseline_present: bool,
+        baseline_values: Mapping[int, int] | None,
+        baseline_received_at: float | None,
+        sent_at_wall: float,
+        operation: str,
+        *,
+        exact: bool = True,
+    ) -> bool:
+        """Confirm a recipe write from a freshly republished backing blob.
+
+        The ``0x83`` ack is optional on the Soul, so the property republish
+        is the primary evidence. A mismatched early republish is not final —
+        the pre-write ``0xA6`` trigger can still be draining behind the
+        frame — but only a fresh republish matching ``expected_values``
+        inside the bounded window confirms the write. ``exact=False``
+        checks the expected keys as a subset, which a delete/reset needs
+        because the machine may republish machine-managed extras too.
+        """
+        request = self._property_requester()
+        deadline = time.monotonic() + self.recipe_save_confirm_seconds
+        acked = False
+        saw_fresh = False
+        management_logged = False
+        try:
+            self.send_frame(
+                ecam_builder.build_recipe_values(
+                    profile_slot, beverage_id, self._profile()
+                )
+            )
+        except (OSError, ValueError, RuntimeError) as err:
+            logger.debug("post-%s recipe republish trigger failed: %s", operation, err)
+        last_request = time.monotonic()
+        if request is not None and self._machine_reachable():
+            try:
+                self._upstream_call(request, datapoint)
+            except (OSError, ValueError, RuntimeError) as err:
+                logger.debug("request_property(%s) failed: %s", datapoint, err)
+
+        while True:
+            frame = self._pop_response_frame()
+            if frame is not None:
+                if ecam_answers.is_sync_timeout(frame):
+                    logger.warning("machine aborted the recipe %s (0xE1)", operation)
+                    self._session().invalidate()
+                    return False
+                try:
+                    answer = ecam_answers.answer_id(frame)
+                except ValueError:
+                    answer = None
+                if answer == ecam_builder.REQ_BREW:
+                    try:
+                        save_ok, _prepare_ok = ecam_answers.parse_brew_ack(frame)
+                    except ValueError:
+                        save_ok = None
+                    if save_ok is False:
+                        logger.warning("machine rejected the recipe %s", operation)
+                        return False
+                    if save_ok:
+                        acked = True
+
+            entry = None
+            try:
+                entry = self.transport.get_property(datapoint)
+            except (OSError, ValueError, RuntimeError) as err:
+                logger.debug(
+                    "get_property(%s) during save confirmation failed: %s",
+                    datapoint,
+                    err,
+                )
+            if entry is not None:
+                raw = self._as_blob_bytes(self._entry_value(entry))
+                values = self._recipe_blob_values(raw) if raw is not None else None
+                if values is not None:
+                    received_at = self._entry_received_at(entry)
+                    if received_at is not None:
+                        fresh = (
+                            received_at > baseline_received_at
+                            if baseline_received_at is not None
+                            else received_at >= sent_at_wall
+                        )
+                    elif not baseline_present:
+                        # Absent before the write and present after the
+                        # re-read request is itself fresh evidence.
+                        fresh = True
+                    else:
+                        # Transports without per-property timestamps can
+                        # still prove freshness through a content change.
+                        fresh = values != baseline_values
+                    if fresh:
+                        saw_fresh = True
+                        if not management_logged:
+                            management_logged = True
+                            deltas = {
+                                pid: (wire_values.get(pid), values.get(pid))
+                                for pid in sorted(ecam_params.MANAGEMENT_PARAMS)
+                                if wire_values.get(pid) != values.get(pid)
+                            }
+                            if deltas:
+                                logger.info(
+                                    "recipe %s management tags normalized by machine: %s",
+                                    operation,
+                                    deltas,
+                                )
+                        if (
+                            self._nonmanagement_recipe_values(values) == expected_values
+                            if exact
+                            else all(
+                                values.get(pid) == wanted
+                                for pid, wanted in expected_values.items()
+                            )
+                        ):
+                            return True
+
+            now = time.monotonic()
+            if now >= deadline or not self._machine_reachable():
+                break
+            if request is not None and now - last_request >= 3.0:
+                last_request = now
+                try:
+                    self._upstream_call(request, datapoint)
+                except (OSError, ValueError, RuntimeError) as err:
+                    logger.debug("request_property(%s) failed: %s", datapoint, err)
+            self._wait_datapoint(min(3.0, deadline - now))
+
+        logger.warning(
+            "recipe %s unconfirmed for beverage=%s profile=%s: "
+            "ack_seen=%s fresh_republish=%s",
+            operation,
+            beverage_id,
+            profile_slot,
+            acked,
+            saw_fresh,
+        )
+        if not saw_fresh:
+            # §14.11: no backing-property republish inside ~10 s means a
+            # degraded session, not a write that will eventually commit.
+            self._session().invalidate()
+        return False
+
+    def reset_recipe(
+        self,
+        beverage_id: int,
+        profile_slot: int | None = None,
+        *,
+        params: RecipeParams | None = None,
+    ) -> bool:
+        """Reset a modified standard profile recipe to its machine default.
+
+        This sends the app's ``0x83`` ``DELETE_BEVERAGE`` mode — action
+        byte ``DONTCARE=0``, tail ``(profile << 2) | DELETE_BEVERAGE(0)`` —
+        with the same filtered recipe TLV payload ``RecipeData`` carries
+        (protocol.md §14.13; DECODED ``DeLonghiWifiConnectService.x`` /
+        ``EcamServiceV2.c``). For standard profile recipes the app uses this
+        as the profile-recipe reset path; for custom slots it is a delete,
+        so custom beverage ids are rejected here.
+
+        Confirmation follows the republished ``dNNN`` recipe, not the
+        optional ack: every brew-included descriptor bound must republish
+        its descriptor default, including ``INDEX_LENGTH(27)`` below the
+        modified marker 4. Returns ``False`` without claiming success when
+        no fresh matching republish arrives. Live-verified on the Soul
+        (hot coffee, profile 1, 2026-12-26): it restores the factory
+        defaults, not the values stored before the modification. LAN-only
+        like :meth:`save_recipe`.
+        """
+        if self._property_requester() is None:
+            raise ConnectionError(
+                "recipe reset requires the LAN property-republish channel; "
+                "the cloud reset path is unresearched"
+            )
+        self._require_recipe_write_support()
+        if ecam_params.is_bean_beverage(beverage_id):
+            raise ValueError("bean-system recipe reset is not supported yet")
+        if beverage_id in ecam_catalog.CUSTOM_SLOT_IDS:
+            raise ValueError(
+                "custom recipes are deleted, not reset; use a dedicated "
+                "delete API instead"
+            )
+        slot = self.current_profile or 1 if profile_slot is None else profile_slot
+        rp = params or self.recipe_params(beverage_id, profile_slot=slot)
+        if rp.source != "profile":
+            raise ValueError(
+                "refusing to reset from descriptor-default parameters; read "
+                "the profile's stored recipe first"
+            )
+        if rp.beverage_id != beverage_id or rp.profile_slot != slot:
+            raise ValueError("params do not match the selected profile recipe")
+        if rp.values.get(ecam_params.TAG_INVERSION) == 1:
+            raise ValueError(
+                "inversion recipe reset is not supported until the "
+                "tail-bit encoding is resolved"
+            )
+        if rp.index_length is None:
+            raise ValueError("cannot classify the profile recipe without INDEX_LENGTH")
+        if rp.index_length < 4:
+            raise ValueError(
+                "only a modified standard recipe (INDEX_LENGTH >= 4) can be reset"
+            )
+
+        entry = self.brew_entry(beverage_id)
+        frame = self._brew_params_frame(
+            beverage_id,
+            int(ecam_builder.BrewAction.DONTCARE),
+            slot,
+            int(ecam_builder.BrewCommand.DELETE_BEVERAGE),
+            recipe=None,
+            values=dict(rp.values),
+            params=rp,
+            overrides=None,
+        )
+        wire_values = ecam_catalog.parse_tlv(frame[6:-3]) or {}
+        datapoint = (
+            entry.get("recipe_datapoint")
+            if slot == int(entry.get("profile_slot", 1))
+            else None
+        ) or self._recipe_property_name(slot, beverage_id)
+        if datapoint is None:
+            raise ConnectionError(
+                f"no profile-scoped recipe datapoint available for "
+                f"(profile={slot}, beverage={beverage_id}); refusing an "
+                "unconfirmable reset"
+            )
+
+        expected_values = {
+            pid: default
+            for pid, (_low, default, _high) in rp.bounds.items()
+            if pid in wire_values and ecam_builder.brew_param_included(pid)
+        }
+        if not expected_values:
+            raise ValueError("no descriptor defaults available for recipe reset")
+
+        baseline_entry = None
+        baseline_values = None
+        baseline_received_at = None
+        try:
+            baseline_entry = self.transport.get_property(datapoint)
+        except (OSError, ValueError, RuntimeError) as err:
+            logger.debug(
+                "get_property(%s) before recipe reset failed: %s", datapoint, err
+            )
+        if baseline_entry is not None:
+            baseline_raw = self._as_blob_bytes(self._entry_value(baseline_entry))
+            if baseline_raw is not None:
+                baseline_values = self._recipe_blob_values(baseline_raw)
+            baseline_received_at = self._entry_received_at(baseline_entry)
+
+        sent_at_wall = time.time()
+        self._send_gated(frame)
+        return self._confirm_recipe_write(
+            slot,
+            beverage_id,
+            datapoint,
+            wire_values,
+            expected_values,
+            baseline_entry is not None,
+            baseline_values,
+            baseline_received_at,
+            sent_at_wall,
+            "reset",
+            exact=False,
+        )
 
     # --- brew / power ---
     def brew(
@@ -1481,6 +1973,7 @@ class Device:
         bean = ecam_params.is_bean_beverage(beverage_id)
         bean_slot = self.selected_bean_slot() if bean else None
         values: dict[int, int] | None = None
+        source: Literal["profile", "default"] = "profile"
         if not bean and beverage is not None:
             stored = beverage.profiles.get(slot)
             if stored:
@@ -1495,20 +1988,22 @@ class Device:
                 values = ecam_catalog.parse_tlv(recipe)
         if values is None and entry.get("recipe"):
             values = ecam_catalog.parse_tlv(bytes.fromhex(entry["recipe"]))
+            source = "default"  # static capture, not machine-confirmed state
             logger.debug(
                 "recipe_params: beverage=%s values from command-map fallback",
                 beverage_id,
             )
         if values is not None:
             logger.debug(
-                "recipe_params: beverage=%s profile=%s values=%s source=profile "
+                "recipe_params: beverage=%s profile=%s values=%s source=%s "
                 "bounds=%d tags",
                 beverage_id,
                 slot,
                 values,
+                source,
                 len(bounds),
             )
-            return RecipeParams(slot, beverage_id, values, "profile", bounds, bean_slot)
+            return RecipeParams(slot, beverage_id, values, source, bounds, bean_slot)
         logger.debug(
             "recipe_params: beverage=%s profile=%s no stored values — "
             "using descriptor defaults (bounds=%d tags)",
@@ -1769,10 +2264,27 @@ class Device:
             return report
 
         if self._mailbox() is None:
-            raise NotImplementedError(
-                "native 0xA2 statistics require a transport with "
-                "pop_response (LAN); this transport does not provide one"
+            if getattr(self.transport, "get_properties", None) is None:
+                raise NotImplementedError(
+                    "native 0xA2 statistics require a transport with "
+                    "pop_response (LAN) or get_properties (cloud); this "
+                    "transport provides neither"
+                )
+            # No LAN mailbox (cloud transport): the 0xA2 table is
+            # unreachable, but the cloud mirror carries the same
+            # datapoint counters — and since the machine publishes them
+            # only on its own cadence regardless of read path (weekly,
+            # verified 2026-12-07/09, cloud-properties.md), cloud values
+            # are exactly as fresh as LAN reads for this family.
+            updated_at = {}
+            props = self._properties_by_name(updated_at)
+            report = ecam_statistics.interpret(
+                [], source="cloud_counters", complete=True
             )
+            report.data_updated_at = ecam_statistics.newest_update(updated_at)
+            report.cloud_counters = ecam_statistics.resolve_cloud_counters(props)
+            report.breakdowns = ecam_statistics.resolve_cloud_breakdowns(props)
+            return report
         entries: dict[int, int] = {}
         start, count = 0, 10
         while True:
@@ -1808,7 +2320,9 @@ class Device:
         awake PrimaDonna Soul 2026-12-07 (cloud-properties.md
         "Maintenance percentages"): the per-name GETs answer real values;
         in standby the MCU answers template zeros, so callers must skip
-        this fetch while the machine sleeps. Restricted to
+        this fetch while the machine sleeps. An awake machine can answer
+        them too, which ``COUNTER_SENTINEL`` catches: the result is then
+        empty (unknown). Restricted to
         ``DATAPOINT_ONLY_COUNTERS`` because every GET costs one
         command-queue slot at one slot per machine poll (protocol.md
         §14.12) — counters with an A2 twin come free with the paging.
@@ -1820,7 +2334,10 @@ class Device:
         )
         if not backings:
             return {}
+        sentinel = ecam_statistics.COUNTER_SENTINEL
         names = sorted(set(backings.values()))
+        if sentinel in self.statistics_datapoints:
+            names.append(sentinel)
         # settle≈3.5 s/name covers the one-GET-per-poll drain (~1.3 s)
         # plus monitor traffic interleaving the same queue. The wait is
         # free — only the GET count costs the machine. Note: the lost
@@ -1830,6 +2347,9 @@ class Device:
         # republishes"); the generous budget stays because drain plus
         # monitor interleaving is genuinely tight at ~1.3 s/GET.
         props = self._collect_named_properties(names, settle=3.5)
+        if ecam_statistics.parse_counter_value(props.get(sentinel)) == 0:
+            logger.debug("maintenance datapoints answered template zeros; ignored")
+            return {}
         resolved = ecam_statistics.resolve_cloud_counters(props)
         return {k: v for k, v in resolved.items() if k in backings}
 
@@ -2671,6 +3191,14 @@ class Device:
         """
         favorites = self._favorite_cache.get(profile_slot or self.current_profile or 1)
         return None if favorites is None else list(favorites)
+
+    def publishes_favorites(self) -> bool:
+        """Whether this machine keeps a favourites list of its own.
+
+        From the device map: the Eletta Explore has one datapoint per
+        profile (``dNNN_favorite_priority_<p>``), the PrimaDonna Soul none.
+        """
+        return any("favorite_priority" in name for name in self.catalog_datapoints)
 
     def recipe_priority_loaded(self, profile_slot: int | None = None) -> bool:
         """Whether the profile's drink-menu order has been read already."""

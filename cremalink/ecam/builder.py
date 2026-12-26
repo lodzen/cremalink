@@ -88,7 +88,7 @@ BREW_KEEP_EXTENDED = frozenset({27, 28, 31, 33, 38, 39})
 
 #: Default recipe TLVs (captured hot-water command: 250 ml, temp index 1).
 #: The trailing brew trailer byte is NOT part of the recipe — ``build_brew``
-#: appends ``(profile_slot<<2)|accessory`` itself. Opaque bytes — brews are
+#: appends ``(profile_slot<<2)|brew_command`` itself. Opaque bytes — brews are
 #: normally built from the machine's own ``0xA6`` recipe or a command-map
 #: entry; this is only a safe fallback.
 DEFAULT_RECIPE = bytes([0x0F, 0x00, 0xFA, 0x1B, 0x01])
@@ -104,8 +104,48 @@ def brew_param_included(param_id: int) -> bool:
 class BrewAction(int, Enum):
     """Action/strength byte of a ``0x83`` brew frame."""
 
+    DONTCARE = 0x00
     START = 0x01
     STOP = 0x02
+
+
+class BrewCommand(int, Enum):
+    """Tail low bits of a ``0x83`` frame — what the machine does with the
+    recipe payload (DECODED.md ``m6.b``; protocol.md §14.13).
+
+    The inversion variants (5/6/7) are deliberately absent: their encoding
+    overlaps the profile low bit and is unresolved, so they must not be
+    offered as if they were wire-safe.
+    """
+
+    DELETE_BEVERAGE = 0
+    SAVE_BEVERAGE = 1
+    PREPARE_BEVERAGE = 2
+    PREPARE_AND_SAVE_BEVERAGE = 3
+
+
+def _brew_command_value(accessory: int, brew_command: int | BrewCommand | None) -> int:
+    """Resolve the legacy ``accessory`` name to the protocol brew command.
+
+    ``accessory`` is kept as the backwards-compatible parameter name used
+    by the packaged command maps; on the verified Soul corpus its value is
+    the tail command (normal brews carry ``PREPARE_BEVERAGE=2``). Passing
+    both is accepted only when they do not describe different commands.
+    Values outside 0–3 are rejected rather than masked into a different
+    command — the inversion encodings 5–7 are not wire-safe (§14.13).
+    """
+    if brew_command is None:
+        command = int(accessory)
+    else:
+        command = int(brew_command)
+        if int(accessory) not in (0, command):
+            raise ValueError(
+                f"conflicting brew command values: accessory={accessory!r}, "
+                f"brew_command={brew_command!r}"
+            )
+    if not 0 <= command <= 0x03:
+        raise ValueError(f"brew command out of range: {command!r}")
+    return command
 
 
 class PowerCommand(bytes, Enum):
@@ -169,12 +209,16 @@ def build_brew(
     *,
     profile_slot: int = 0,
     accessory: int = 0,
+    brew_command: int | BrewCommand | None = None,
 ) -> bytes:
     """Build a ``0x83`` brew frame.
 
-    ``0D LEN 83 F0 <bev> <action> <recipe…> <(profile_slot<<2)|accessory>``
+    ``0D LEN 83 F0 <bev> <action> <recipe…> <(profile_slot<<2)|command>``
     — the frame names its profile in the trailer byte; the recipe bytes
     must be that same profile's values (``0xA6`` reads are profile-scoped).
+    ``brew_command`` is the protocol-accurate name for the tail low bits;
+    ``accessory`` remains accepted for compatibility with existing callers
+    and command maps.
     """
     _require_profile(profile)
     if not 0 <= beverage_id <= 0xFF:
@@ -187,7 +231,8 @@ def build_brew(
         raise ValueError(f"recipe payload too large: {len(recipe_b)} bytes")
     if not 0 <= profile_slot <= 0x3F:
         raise ValueError(f"profile_slot out of range: {profile_slot!r}")
-    tail = (profile_slot << 2) | (accessory & 0x03)
+    command = _brew_command_value(accessory, brew_command)
+    tail = (profile_slot << 2) | command
     return _frame(
         REQ_BREW, 0xF0, bytes([beverage_id, action_i]) + recipe_b + bytes([tail])
     )
@@ -241,6 +286,7 @@ def build_brew_params(
     *,
     profile_slot: int = 0,
     accessory: int = 0,
+    brew_command: int | BrewCommand | None = None,
 ) -> bytes:
     """Build a ``0x83`` brew frame straight from a ``{param_id: value}`` map.
 
@@ -275,6 +321,7 @@ def build_brew_params(
         profile,
         profile_slot=profile_slot,
         accessory=accessory,
+        brew_command=brew_command,
     )
 
 

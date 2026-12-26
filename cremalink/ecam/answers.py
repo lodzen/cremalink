@@ -83,12 +83,28 @@ def parse_a9_ack(frame: bytes | bytearray) -> tuple[int, bool]:
 
 
 def parse_simple_ack(frame: bytes | bytearray) -> tuple[int, bool]:
-    """Generic ``<ok:1B>`` ack — used by ``0x83``/``0xA5``/``0xAB``/``0xB9``/
-    ``0xBB``/``0xE2`` answers. Returns ``(answer_id, ok)``."""
+    """Generic ``<ok:1B>`` ack — used by ``0xA5``/``0xAB``/``0xB9``/
+    ``0xBB``/``0xE2`` answers. Returns ``(answer_id, ok)``. ``0x83`` is
+    different: use :func:`parse_brew_ack` for its save/prepare bytes."""
     content = _payload(bytes(frame))
     if len(content) < 3:
         raise ValueError("truncated ack")
     return content[0], content[2] == 0
+
+
+def parse_brew_ack(frame: bytes | bytearray) -> tuple[bool, bool]:
+    """``0x83`` brew/save ack → ``(save_ok, prepare_ok)``.
+
+    Payload after the echoed id/flag is ``<save-status> <prepare-status>``;
+    zero means ok in each half (protocol.md §14.3/§14.13). A save-only
+    frame can therefore carry ``prepare=1`` without being a failed save.
+    """
+    content = _payload(bytes(frame))
+    if content[0] != 0x83:
+        raise ValueError(f"not a brew ack: answer id 0x{content[0]:02x}")
+    if len(content) < 4:
+        raise ValueError("truncated brew ack")
+    return content[2] == 0, content[3] == 0
 
 
 def decode_a2_page(frame: bytes | bytearray) -> list[tuple[int, int]]:

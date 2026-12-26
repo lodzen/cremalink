@@ -267,6 +267,13 @@ DATAPOINT_ONLY_COUNTERS = frozenset(
 )
 
 
+#: Grounds count, fetched along as a plausibility check: a used machine
+#: never reports 0 here. When it does, the whole family are template zeros
+#: (an awake Soul answered 0 for every one of them on 2026-12-26, after
+#: 1263 on 2026-12-07) and none of the levels may be trusted.
+COUNTER_SENTINEL = "d551_cnt_coffee_fondi"
+
+
 def datapoint_counter_backings(
     statistics_datapoints: Iterable[str],
 ) -> dict[str, str]:

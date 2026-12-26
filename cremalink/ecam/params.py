@@ -75,23 +75,34 @@ PARAMS: dict[int, ParamMeta] = {
     15: ParamMeta(15, "water", "ml", 1.0, 1),
 }
 
-#: Recipe-management tags that ride the wire at stored values but are
-#: never user controls. ``24``/``25``/``30`` fail the ``E0`` predicate
-#: anyway, ``8`` is dropped by the app's ``O()`` builder itself, and
-#: ``27``/``28`` are the INDEX_LENGTH/ACCESSORIO descriptor fields.
-MANAGEMENT_PARAMS = frozenset({27, 28})
-
 #: ``0xB0`` tag carrying the coffee amount (``m6.i.COFFEE``).
 TAG_COFFEE = 1
 
 #: ``0xB0`` tag carrying the intensity/aroma level.
 TAG_TASTE = 2
 
+#: Stored recipe flag selecting the inversion preparation order — never a
+#: user slider (``RecipeData.T()``; research.md R12).
+TAG_INVERSION = 12
+
 #: ``0xB0`` tag carrying the milk amount (``m6.i.MILK``).
 TAG_MILK = 9
 
 #: ``0xB0`` tag carrying the hot-water amount (``m6.i.HOT_WATER``).
 TAG_WATER = 15
+
+#: ``0xB0`` tag carrying the app's mug/length index. Value 4 is the
+#: WiFi-app's modified-standard-recipe marker (protocol.md §14.13).
+TAG_INDEX_LENGTH = 27
+
+#: ``0xB0`` tag carrying the accessory descriptor.
+TAG_ACCESSORIO = 28
+
+#: Recipe-management tags that ride the wire at stored values but are
+#: never user controls. ``24``/``25``/``30`` fail the ``E0`` predicate
+#: anyway, ``8`` is dropped by the app's ``O()`` builder itself, and
+#: ``27``/``28`` are the INDEX_LENGTH/ACCESSORIO descriptor fields.
+MANAGEMENT_PARAMS = frozenset({TAG_INDEX_LENGTH, TAG_ACCESSORIO})
 
 
 def to_display(param_id: int, raw: int) -> float:

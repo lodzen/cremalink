@@ -1,9 +1,27 @@
 # Changelog
 
-## Unreleased
+## 2.0.0.dev17
 
-Changes since 2.0.0.dev10:
+Changes since 2.0.0.dev16 (and earlier entries not yet listed under a version):
 
+- **Profile recipe saving and resetting (LAN-only):**
+  `Device.save_recipe()` persists effective recipe values with the app's
+  `0x83` `SAVE_BEVERAGE` mode (action `DONTCARE`, tail command 1), and
+  `Device.reset_recipe()` uses the app's `DELETE_BEVERAGE` mode to reset a
+  modified standard recipe. Both operations are confirmed from a fresh
+  backing-recipe republish rather than the optional ack; machine-
+  normalized tags 27/28 are tolerated, while BeanAdapt, inversion,
+  default-source and cloud-path writes fail closed because their write
+  semantics are unresolved. `RecipeParams.index_length` exposes the
+  machine's `INDEX_LENGTH` classification (`4` is the app's modified
+  standard/"My Recipe" marker on WiFi/LAN models). The reset restores the
+  factory defaults (live-verified on the PrimaDonna Soul, hot coffee).
+  Both are refused on striker machines (Eletta Explore), where they are
+  unverified; `Device.savable_recipe_params()` tells callers what a machine
+  can store.
+- **Maintenance levels:** an awake machine that answers 0 for the whole
+  datapoint family no longer reports "0 % full / freshly descaled"; the
+  grounds count is read along and exposes such template zeros.
 - **`Device.has_recipe(beverage_id)`:** whether the machine publishes a
   profile recipe for a drink, from the latest properties snapshot with
   profile recipes (`seed_catalog_from_properties`): `True` for any profile,

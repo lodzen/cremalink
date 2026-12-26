@@ -81,6 +81,8 @@ High-level `Device` methods built on it:
 | Method | What it does |
 |---|---|
 | `brew(beverage_id, recipe=None, ...)` | Parametric `0x83` brew with the machine's recipe bytes |
+| `save_recipe(beverage_id, ...)` | Persist effective recipe parameters with `0x83` `SAVE_BEVERAGE`; confirmed against the republished profile recipe (LAN-only; inversion/BeanAdapt saves not yet supported) |
+| `reset_recipe(beverage_id, ...)` | Reset a modified standard profile recipe with the app's `0x83` `DELETE_BEVERAGE` command, confirmed from the republished default recipe (LAN-only; custom/BeanAdapt/inversion and cloud paths fail closed; live-verified on the PrimaDonna Soul). Restores the factory defaults, not the previously saved values |
 | `stop_brew()` / `wake()` / `standby()` / `session_refresh()` | Power/session control (`0x83`/`0x84`) |
 | `get_statistics()` | Native `0xA2` statistics pager (LAN) or cloud counters per the device map's `statistics_source` |
 | `get_profiles()` / `select_profile(index)` | Read occupied profile slots; session-gated `0xA9` selection |

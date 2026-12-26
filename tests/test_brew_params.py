@@ -10,14 +10,18 @@ from pathlib import Path
 
 import pytest
 from cremalink.core.binary import crc16_ccitt
-from cremalink.domain.device import BeanSystem, Device
+from cremalink.domain.device import BeanSystem, Device, RecipeParams
+from cremalink.ecam import answers as ecam_answers
 from cremalink.ecam import catalog as ecam_catalog
 from cremalink.ecam import params as ecam_params
 from cremalink.ecam.builder import (
+    BrewAction,
+    BrewCommand,
     build_brew,
     build_brew_params,
     brew_param_included,
     merge_recipe_params,
+    trim_frame,
 )
 from cremalink.ecam.machine_profiles import NON_STRIKER
 
@@ -49,14 +53,20 @@ def _b64(blob: bytes) -> str:
 class FakeTransport:
     """Minimal LAN transport: records sends, scripts properties."""
 
-    def __init__(self, *, properties=None):
+    def __init__(self, *, properties=None, responses=None, on_send=None):
         self.sent = []
         self.properties = dict(properties or {})
+        self.responses = list(responses or [])
         self.written_properties = []
         self.requested_properties = []
+        self.on_send = on_send  # optional hook: frame -> responses to queue
 
     def send_command(self, command, alternative_property=None):
-        self.sent.append((base64.b64decode(command), alternative_property))
+        frame = base64.b64decode(command)
+        self.sent.append((frame, alternative_property))
+        if self.on_send is not None:
+            for answer in self.on_send(frame) or []:
+                self.responses.append(answer)
         return {}
 
     def write_property(self, name, value):
@@ -69,7 +79,7 @@ class FakeTransport:
         return self.properties.get(name)
 
     def pop_response(self):
-        return None
+        return self.responses.pop(0) if self.responses else None
 
     def configure(self):
         pass
@@ -91,6 +101,7 @@ def _device(**kwargs):
         device_map_path=str(DEVICES / "ECAM610.json"),
         response_poll=0,
         response_timeout=0.01,
+        recipe_save_confirm_seconds=0.01,
         **kwargs,
     )
 
@@ -188,6 +199,7 @@ def test_recipe_params_profile_source():
     assert rp.source == "profile"
     assert rp.values == {1: 80, 2: 4, 4: 1, 27: 1}
     assert rp.bounds == {1: (30, 60, 120), 2: (1, 4, 5)}
+    assert rp.index_length == 1
 
 
 def test_recipe_params_default_fallback():
@@ -208,6 +220,19 @@ def test_recipe_params_unknown_beverage():
     device = _device(transport=FakeTransport())
     with pytest.raises(ValueError):
         device.recipe_params(99, catalog=_catalog({}))
+
+
+def test_recipe_params_command_map_fallback_is_default_not_profile():
+    device = _device(transport=FakeTransport())
+    device.command_map["static_test"] = {
+        "beverage_id": 99,
+        "action": 1,
+        "profile_slot": 1,
+        "recipe": "010028",
+    }
+    rp = device.recipe_params(99)
+    assert rp.values == {1: 40}
+    assert rp.source == "default"
 
 
 def test_selected_bean_slot_flag_decode():
@@ -404,6 +429,349 @@ def test_brew_bean_sends_multi_flag():
     frame = _frame_payload(device)
     assert frame[4] == 0xC8
     assert frame[5] == 0x81  # START | 0x80
+
+
+# --- Device.save_recipe -----------------------------------------------------
+
+
+def test_brew_ack_split_save_and_prepare_statuses():
+    # Restore capture 2026-12-10: save ok (00), prepare not requested (01).
+    frame = bytes.fromhex("d0 07 83 f0 00 01 47 c9")
+    assert ecam_answers.parse_brew_ack(frame) == (True, False)
+
+
+# Live Soul profile-1 espresso TLV order (40 ml baseline): coffee, tag 27,
+# taste, blend. The 2026-12-10 probe proved this exact shape persists when
+# wrapped in DONTCARE+SAVE_BEVERAGE (protocol.md §14.13).
+ESPRESSO_PROFILE_TLV = bytes.fromhex("01 00 28 1b 01 02 04 04 00")
+ESPRESSO_SAVE_FRAME = bytes.fromhex(
+    "0d 11 83 f0 01 00 01 00 2d 1b 01 02 04 04 00 05 e8 00"
+)
+RECIPE_DP = "d039_1_rec_espresso"
+
+
+def _save_params(tlv=ESPRESSO_PROFILE_TLV, beverage_id=1) -> RecipeParams:
+    return RecipeParams(
+        profile_slot=1,
+        beverage_id=beverage_id,
+        values=ecam_catalog.parse_tlv(tlv) or {},
+        source="profile",
+        bounds={
+            1: (20, 40, 180),
+            2: (0, 4, 5),
+            4: (0, 0, 0),
+            12: (0, 0, 1),
+            27: (0, 1, 4),
+        },
+    )
+
+
+def _save_frame(device) -> bytes:
+    for payload, _ in device.transport.sent:
+        frame = trim_frame(payload)
+        if len(frame) > 6 and frame[2] == 0x83 and frame[5] == 0:
+            return frame
+    raise AssertionError("no save frame sent")
+
+
+def _save_device(
+    *,
+    updated_tlv: bytes | None,
+    baseline_tlv: bytes = ESPRESSO_PROFILE_TLV,
+    ack: bytes | None = None,
+    timestamped: bool = False,
+):
+    baseline = _b64(_a6_blob(1, 1, baseline_tlv))
+    stored = (
+        {"value": baseline, "received_at": time.time() - 5} if timestamped else baseline
+    )
+    transport = FakeTransport(properties={RECIPE_DP: stored})
+
+    def on_send(payload):
+        frame = trim_frame(payload)
+        if len(frame) > 6 and frame[2] == 0x83 and frame[5] == 0:
+            if updated_tlv is not None:
+                value = _b64(_a6_blob(1, 1, updated_tlv))
+                transport.properties[RECIPE_DP] = (
+                    {"value": value, "received_at": time.time()}
+                    if timestamped
+                    else value
+                )
+            return [ack] if ack is not None else []
+        return []
+
+    transport.on_send = on_send
+    device = _device(transport=transport)
+    device._session().announced_at = time.time()
+    return device
+
+
+def test_build_brew_params_save_frame_matches_live_probe():
+    # coffee 45 ml, tag27/taste/blend at the live baseline values; dict
+    # insertion order is the wire order here (research.md R2).
+    values = {1: 45, 27: 1, 2: 4, 4: 0}
+    frame = build_brew_params(
+        1,
+        BrewAction.DONTCARE,
+        values,
+        PROFILE,
+        profile_slot=1,
+        brew_command=BrewCommand.SAVE_BEVERAGE,
+    )
+    assert frame == ESPRESSO_SAVE_FRAME
+
+
+def test_brew_command_alias_compatibility_and_validation():
+    values = {1: 45, 27: 1, 2: 4, 4: 0}
+    aliased = build_brew_params(
+        1,
+        BrewAction.DONTCARE,
+        values,
+        PROFILE,
+        profile_slot=1,
+        brew_command=BrewCommand.SAVE_BEVERAGE,
+    )
+    legacy = build_brew_params(
+        1,
+        BrewAction.DONTCARE,
+        values,
+        PROFILE,
+        profile_slot=1,
+        accessory=1,
+    )
+    assert aliased == legacy
+    with pytest.raises(ValueError, match="conflicting brew command"):
+        build_brew_params(
+            1,
+            BrewAction.DONTCARE,
+            values,
+            PROFILE,
+            accessory=2,
+            brew_command=BrewCommand.SAVE_BEVERAGE,
+        )
+    with pytest.raises(ValueError, match="brew command out of range"):
+        build_brew_params(
+            1,
+            BrewAction.DONTCARE,
+            values,
+            PROFILE,
+            brew_command=5,  # inversion encoding is unresolved (§14.13)
+        )
+
+
+def test_save_recipe_frame_and_republish_confirm_without_ack():
+    # The machine persists coffee 45 while normalizing tag 27 1→4 — the
+    # adjustable values match, so the management delta must not fail it.
+    updated = bytes.fromhex("01 00 2d 1b 04 02 04 04 00")
+    device = _save_device(updated_tlv=updated)
+    rp = _save_params()
+    assert device.save_recipe(1, overrides={1: 45}, params=rp) is True
+    assert _save_frame(device) == ESPRESSO_SAVE_FRAME
+    assert device.transport.requested_properties == [RECIPE_DP]
+
+
+def test_save_recipe_optional_ack_accepted():
+    updated = bytes.fromhex("01 00 2d 1b 04 02 04 04 00")
+    ack = _answer(b"\x83\xf0\x00\x01")  # save ok; prepare not requested
+    device = _save_device(updated_tlv=updated, ack=ack)
+    assert device.save_recipe(1, overrides={1: 45}, params=_save_params()) is True
+
+
+def test_save_recipe_noop_can_confirm_by_fresh_republish_timestamp():
+    # Same values as the baseline: content cannot prove freshness, but the
+    # backing property's received_at advances when the 0xA6 re-read lands.
+    device = _save_device(updated_tlv=ESPRESSO_PROFILE_TLV, timestamped=True)
+    assert device.save_recipe(1, params=_save_params()) is True
+
+
+def test_save_recipe_override_validation_reused():
+    device = _save_device(updated_tlv=None)
+    with pytest.raises(ValueError, match="outside bounds"):
+        device.save_recipe(1, overrides={2: 99}, params=_save_params())
+    assert not [f for f, _ in device.transport.sent if trim_frame(f)[2] == 0x83]
+
+
+def test_save_recipe_default_params_rejected_before_write():
+    device = _save_device(updated_tlv=None)
+    params = _save_params()
+    params = RecipeParams(
+        profile_slot=params.profile_slot,
+        beverage_id=params.beverage_id,
+        values=params.values,
+        source="default",
+        bounds=params.bounds,
+    )
+    with pytest.raises(ValueError, match="descriptor-default"):
+        device.save_recipe(1, params=params)
+    assert not [f for f, _ in device.transport.sent if trim_frame(f)[2] == 0x83]
+
+
+def test_save_recipe_without_live_recipe_fails_closed():
+    device = _device(transport=FakeTransport())
+    device._session().announced_at = time.time()
+    with pytest.raises(ConnectionError, match="refusing a blind save"):
+        device.save_recipe(1)
+    assert not [f for f, _ in device.transport.sent if trim_frame(f)[2] == 0x83]
+
+
+def test_save_recipe_inversion_rejected_before_write():
+    inversion_tlv = bytes([1, 0, 40, 12, 1, 27, 1])
+    device = _save_device(updated_tlv=None)
+    with pytest.raises(ValueError, match="inversion recipe saving"):
+        device.save_recipe(1, params=_save_params(inversion_tlv))
+    assert not [f for f, _ in device.transport.sent if trim_frame(f)[2] == 0x83]
+
+
+def test_save_recipe_bean_system_rejected():
+    device = _save_device(updated_tlv=None)
+    with pytest.raises(ValueError, match="bean-system recipe saving"):
+        device.save_recipe(0xC8, params=_save_params(beverage_id=0xC8))
+
+
+def test_save_recipe_mismatched_republish_returns_false():
+    # Asked for 45 ml, but the fresh backing blob carries 50 ml instead.
+    updated = bytes.fromhex("01 00 32 1b 04 02 04 04 00")
+    device = _save_device(updated_tlv=updated)
+    assert device.save_recipe(1, overrides={1: 45}, params=_save_params()) is False
+
+
+def test_save_recipe_timeout_returns_false_and_invalidates_session():
+    device = _save_device(updated_tlv=None)
+    assert device.save_recipe(1, overrides={1: 45}, params=_save_params()) is False
+    assert device._session().announced_at == 0.0
+
+
+def test_save_recipe_explicit_save_nack_returns_false():
+    nack = _answer(b"\x83\xf0\x01\x01")  # save not ok
+    device = _save_device(updated_tlv=None, ack=nack)
+    assert device.save_recipe(1, overrides={1: 45}, params=_save_params()) is False
+
+
+# Live-shaped modified profile-1 espresso: coffee 45 and the machine's
+# INDEX_LENGTH=4 classification (protocol.md §14.13). Reset is the app's
+# DELETE_BEVERAGE=0 path (live-verified 2026-12-26, §14.13), with strict
+# descriptor-default republish confirmation.
+ESPRESSO_MODIFIED_TLV = bytes.fromhex("01 00 2d 1b 04 02 04 04 00")
+ESPRESSO_RESET_FRAME = bytes.fromhex(
+    "0d 11 83 f0 01 00 01 00 2d 1b 04 02 04 04 00 04 bb 20"
+)
+
+
+def test_reset_recipe_frame_and_default_republish_confirm():
+    device = _save_device(
+        baseline_tlv=ESPRESSO_MODIFIED_TLV,
+        updated_tlv=ESPRESSO_PROFILE_TLV,
+    )
+    assert device.reset_recipe(1, params=_save_params(ESPRESSO_MODIFIED_TLV)) is True
+    assert _save_frame(device) == ESPRESSO_RESET_FRAME
+    assert device.transport.requested_properties == [RECIPE_DP]
+
+
+def test_reset_recipe_modified_republish_returns_false():
+    # The decisive evidence is INDEX_LENGTH dropping below 4 plus the
+    # descriptor defaults, not merely an ack.
+    device = _save_device(
+        baseline_tlv=ESPRESSO_MODIFIED_TLV,
+        updated_tlv=ESPRESSO_MODIFIED_TLV,
+    )
+    assert device.reset_recipe(1, params=_save_params(ESPRESSO_MODIFIED_TLV)) is False
+
+
+def test_reset_recipe_default_params_rejected_before_write():
+    device = _save_device(updated_tlv=None)
+    params = _save_params(ESPRESSO_MODIFIED_TLV)
+    params = RecipeParams(
+        profile_slot=params.profile_slot,
+        beverage_id=params.beverage_id,
+        values=params.values,
+        source="default",
+        bounds=params.bounds,
+    )
+    with pytest.raises(ValueError, match="descriptor-default"):
+        device.reset_recipe(1, params=params)
+    assert not [f for f, _ in device.transport.sent if trim_frame(f)[2] == 0x83]
+
+
+def test_reset_recipe_custom_slot_rejected_before_write():
+    device = _save_device(updated_tlv=None)
+    with pytest.raises(ValueError, match="custom recipes"):
+        device.reset_recipe(230, params=_save_params(beverage_id=230))
+    assert not [f for f, _ in device.transport.sent if trim_frame(f)[2] == 0x83]
+
+
+def test_reset_recipe_standard_recipe_rejected_before_write():
+    # Reset is not a save mode: an already-normal INDEX_LENGTH stays a
+    # no-op instead of sending an unverified DELETE frame.
+    device = _save_device(updated_tlv=None)
+    with pytest.raises(ValueError, match="modified standard recipe"):
+        device.reset_recipe(1, params=_save_params(ESPRESSO_PROFILE_TLV))
+    assert not [f for f, _ in device.transport.sent if trim_frame(f)[2] == 0x83]
+
+
+def test_reset_recipe_unclassified_recipe_rejected_before_write():
+    tlv_without_index = bytes([1, 0, 45, 2, 4, 4, 0])
+    device = _save_device(updated_tlv=None)
+    with pytest.raises(ValueError, match="without INDEX_LENGTH"):
+        device.reset_recipe(1, params=_save_params(tlv_without_index))
+    assert not [f for f, _ in device.transport.sent if trim_frame(f)[2] == 0x83]
+
+
+def test_reset_recipe_inversion_rejected_before_write():
+    inversion_tlv = bytes([1, 0, 40, 12, 1, 27, 4])
+    device = _save_device(updated_tlv=None)
+    with pytest.raises(ValueError, match="inversion recipe reset"):
+        device.reset_recipe(1, params=_save_params(inversion_tlv))
+    assert not [f for f, _ in device.transport.sent if trim_frame(f)[2] == 0x83]
+
+
+def test_reset_recipe_bean_system_rejected():
+    device = _save_device(updated_tlv=None)
+    with pytest.raises(ValueError, match="bean-system recipe reset"):
+        device.reset_recipe(0xC8, params=_save_params(beverage_id=0xC8))
+
+
+def test_reset_recipe_timeout_returns_false_and_invalidates_session():
+    device = _save_device(updated_tlv=None)
+    assert device.reset_recipe(1, params=_save_params(ESPRESSO_MODIFIED_TLV)) is False
+    assert device._session().announced_at == 0.0
+
+
+def test_reset_recipe_explicit_reset_nack_returns_false():
+    nack = _answer(b"\x83\xf0\x01\x01")  # command not ok
+    device = _save_device(updated_tlv=None, ack=nack)
+    assert device.reset_recipe(1, params=_save_params(ESPRESSO_MODIFIED_TLV)) is False
+
+
+def _eletta(**kwargs):
+    return Device.from_map(
+        transport=FakeTransport(),
+        device_map_path=str(DEVICES / "ECAM452.json"),
+        **kwargs,
+    )
+
+
+def test_recipe_writes_are_refused_on_striker_machines():
+    device = _eletta()
+    with pytest.raises(ValueError, match="striker"):
+        device.save_recipe(1, overrides={1: 45}, params=_save_params())
+    with pytest.raises(ValueError, match="striker"):
+        device.reset_recipe(1, params=_save_params(ESPRESSO_MODIFIED_TLV))
+    assert device.transport.sent == []
+
+
+def test_savable_recipe_params_by_machine_and_drink():
+    soul = _device()
+    assert soul.savable_recipe_params(1) == tuple(ecam_params.PARAMS)
+    # On the Soul brew over ice (27) is an ordinary drink, amounts included.
+    assert 1 in soul.savable_recipe_params(27)
+    assert soul.savable_recipe_params(0xC8) == ()
+    assert soul.savable_recipe_params(230) == ()
+    assert _eletta().savable_recipe_params(1) == ()
+
+
+def test_only_the_eletta_publishes_favorites():
+    assert _eletta().publishes_favorites() is True
+    assert _device().publishes_favorites() is False
 
 
 def test_params_metadata_scaling():

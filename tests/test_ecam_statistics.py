@@ -179,6 +179,28 @@ def test_native_statistics_requires_pop_response():
         device.get_statistics()
 
 
+def test_native_map_on_cloud_transport_falls_back_to_mirror():
+    """A native map without the LAN mailbox resolves the datapoint
+    counters from the cloud mirror instead of raising — the machine
+    publishes them on its own cadence regardless of read path, so LAN
+    and cloud are equally fresh for this family."""
+    properties = {
+        "d510_ground_cnt_percentage": 53,
+        "d512_percentage_to_deca": 33,
+    }
+
+    class CloudOnlyTransport:
+        def get_properties(self):
+            return properties
+
+    device = Device(transport=CloudOnlyTransport(), statistics_source="native")
+    report = device.get_statistics()
+    assert report.source == "cloud_counters"
+    assert report.cloud_counters["grounds_container_percentage"] == 53
+    assert report.cloud_counters["descale_percentage"] == 33
+    assert not report.entries  # the 0xA2 table stays unreachable
+
+
 # --- Cloud counters path -------------------------------------------------
 
 
@@ -471,14 +493,23 @@ def test_datapoint_counters_use_only_backing_names():
     device = _lan_device({105: 4}, properties, SOUL_MAINTENANCE_DPS)
     device.get_statistics()
     requested = set(device.transport.requested)
-    # every requested name backs a DATAPOINT_ONLY counter, nothing else —
-    # trimmed 2026-12-07 to the verified maintenance levels + descale flag
+    # every requested name backs a DATAPOINT_ONLY counter or is the
+    # plausibility sentinel, nothing else — trimmed 2026-12-07 to the verified maintenance levels + descale flag
     assert requested == {
         "d510_ground_cnt_percentage",
         "d512_percentage_to_deca",
         "d513_percentage_usage_fltr",
+        "d551_cnt_coffee_fondi",
         "d825_descale_status",
     }
+
+
+def test_template_zeros_of_an_awake_machine_are_ignored():
+    """All counters 0 at once, as an awake Soul answered on 2026-12-26."""
+    device = _lan_device(
+        {105: 2}, dict.fromkeys(SOUL_MAINTENANCE_DPS, 0), SOUL_MAINTENANCE_DPS
+    )
+    assert device.get_statistics().cloud_counters == {}
 
 
 def test_datapoint_counters_skipped_without_property_requests():
