@@ -454,6 +454,9 @@
       }
     }
   },
+  "setting_levels": {
+    "temperature": 4
+  },
   "n_profiles": 5,
   "property_map": {
     "data_request": "data_request",

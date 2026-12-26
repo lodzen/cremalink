@@ -744,6 +744,14 @@ class TestCatalog:
         assert len(catalog.beverages) == 48
         assert device.transport.requested_properties == []
 
+    def test_mug_variants_are_a_catalog_fact(self):
+        device = _device("ECAM452.json")
+        # Americano and its mug size have beverage ids of their own.
+        assert device.is_mug_variant(80) is True
+        assert device.is_mug_variant(6) is False
+        assert device.is_mug_variant(999) is False  # not in the map
+        assert not _device("ECAM610.json").is_mug_variant(80)
+
     def test_striker_read_catalog_reads_its_cloud_datapoints(self):
         # ECAM452 publishes bundled descriptors and menu orders under its
         # own names; an explicit read_catalog asks for those.

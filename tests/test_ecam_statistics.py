@@ -9,6 +9,9 @@ import pytest
 from cremalink.domain.device import Device
 from cremalink.ecam.answers import decode_a2_page, is_sync_timeout
 from cremalink.ecam.statistics import (
+    CLOUD_COUNTER_CANDIDATES,
+    CLOUD_COUNTER_PERCENTAGES,
+    CLOUD_COUNTER_USED_UP,
     candidate_datapoint,
     counter_breakdown,
     parse_counter_value,
@@ -350,3 +353,11 @@ def test_get_statistics_reports_newest_datapoint_update():
 def test_get_statistics_without_datapoint_times_has_none():
     report = _cloud_device({"d553_water_tot_qty": "100000"}).get_statistics()
     assert report.data_updated_at is None
+
+
+def test_used_up_counters_are_maintenance_percentages():
+    assert CLOUD_COUNTER_USED_UP == {"descale_percentage", "filter_percentage"}
+    assert CLOUD_COUNTER_USED_UP <= CLOUD_COUNTER_PERCENTAGES
+    assert CLOUD_COUNTER_USED_UP <= set(CLOUD_COUNTER_CANDIDATES)
+    # The grounds container is a fill level, not a used-up counter.
+    assert "grounds_container_percentage" not in CLOUD_COUNTER_USED_UP

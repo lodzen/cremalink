@@ -172,6 +172,10 @@ class Device:
     machine_profile: ecam_profiles_mod.MachineProfile | None = None
     n_profiles: int = 1
     capabilities: dict[str, Any] = field(default_factory=dict)
+    #: How many levels of a writable setting the model offers (map key
+    #: ``setting_levels``, e.g. ``{"temperature": 3}``); unlisted settings
+    #: offer their ``default_levels`` (or every option).
+    setting_levels: dict[str, int] = field(default_factory=dict)
     statistics_source: str = "native"
     statistics_datapoints: list[str] = field(default_factory=list)
     settings_datapoints: list[str] = field(default_factory=list)
@@ -236,6 +240,12 @@ class Device:
     _recipe_datapoints: dict[tuple[int, int], str] = field(
         default_factory=dict, init=False, repr=False
     )
+    #: Beverage ids of the profile recipes (any profile) in the latest
+    #: snapshot that had any; replaced as a whole so ``has_recipe`` reads it
+    #: without the fetch lock. ``None`` until such a snapshot was seeded.
+    _recipe_beverage_ids: frozenset[int] | None = field(
+        default=None, init=False, repr=False
+    )
     #: Beverages a cloud snapshot showed beyond the model table (cold brew)
     #: plus the custom slots with their ``defined`` state, merged into
     #: ``beverage_catalog``.
@@ -267,6 +277,13 @@ class Device:
     #: seconds; a few spaced reads keep the request count low).
     app_id_confirm_seconds: float = 10.0
     app_id_confirm_poll: float = 3.0
+    #: Longer wait while the cloud shows nobody registered (``0``): the
+    #: confirmation can miss a 10 s window there. The registration is sent
+    #: once more after half the time in case the first one got lost. After
+    #: such a wait failed, the next ones are short again for a minute, so
+    #: several callers in a row don't add up long waits on a dead machine.
+    app_id_confirm_unregistered_seconds: float = 25.0
+    _app_id_long_wait_failed_at: float = field(default=0.0, init=False, repr=False)
     #: Shorter wait when the cloud already shows our id: a machine that
     #: still holds it republishes nothing, so the wait only costs time
     #: (seen live: no answer within 10 s). Real confirmations took 3–5 s.
@@ -279,6 +296,11 @@ class Device:
     #: (a command sent with an app's id kept that registration alive).
     app_id_refresh_min_seconds: float = 60.0
     _app_id_last_refresh_frame: float = field(default=0.0, init=False, repr=False)
+    #: ``keep_registration_alive`` acts once the last registration/refresh is
+    #: older than this. Must stay below ``app_id_refresh_seconds``.
+    app_id_keepalive_seconds: float = 180.0
+    # Unix time ``keep_registration_alive`` last looked at the registration.
+    _app_id_keepalive_checked_at: float = field(default=0.0, init=False, repr=False)
     # Serialises registration and session announces: Home Assistant runs
     # several executor jobs at once on setup, and each one used to register.
     _app_id_lock: threading.RLock = field(
@@ -364,6 +386,10 @@ class Device:
             machine_profile=machine_profile,
             n_profiles=int(map_data.get("n_profiles") or 1),
             capabilities=map_data.get("capabilities") or {},
+            setting_levels={
+                key: int(count)
+                for key, count in (map_data.get("setting_levels") or {}).items()
+            },
             statistics_source=map_data.get("statistics_source") or "native",
             statistics_datapoints=list(map_data.get("statistics_datapoints") or []),
             settings_datapoints=list(map_data.get("settings_datapoints") or []),
@@ -403,6 +429,60 @@ class Device:
     def refresh_monitor(self) -> Any:
         """Requests a refresh of the device's monitoring data."""
         return self._upstream_call(self.transport.refresh_monitor)
+
+    def keep_registration_alive(self) -> None:
+        """Keep our app-id registration alive between commands.
+
+        The machine drops a registration ~300 s after the last frame with its
+        id, and reading the monitor does not extend it. The next command then
+        has to register first and wait for the machine. Call this every 30 s
+        or so (e.g. on every poll) while the machine is awake and in use: it
+        renews the registration before it lapses, or registers when there is
+        none.
+
+        While another app's id is shown, or the id cannot be read, nothing is
+        sent. The other way round the De'Longhi app cannot connect while ours
+        is kept alive, so stop calling it when nobody uses the machine.
+
+        Does nothing on machines without an app-id registration. When it has
+        to register it blocks like a command does, and commands sent meanwhile
+        wait for it. Errors are only logged; the next command registers as
+        usual.
+        """
+        if not self.property_map.get("app_id"):
+            return
+        if not self._app_id_lock.acquire(blocking=False):
+            return  # a command is taking care of the registration right now
+        try:
+            self._keep_registration_alive_locked()
+        except (OSError, ValueError, RuntimeError) as err:
+            logger.debug("registration keep-alive failed: %s", err)
+        finally:
+            self._app_id_lock.release()
+
+    def _keep_registration_alive_locked(self) -> None:
+        now = time.time()
+        age = now - self._app_id_refreshed_at
+        if age < self.app_id_keepalive_seconds:
+            return
+        # Without a registration of ours, look at most once a minute.
+        if now - self._app_id_keepalive_checked_at < self.app_id_refresh_min_seconds:
+            return
+        self._app_id_keepalive_checked_at = now
+        own = hex_to_signed_decimal(APP_ID_HEX)
+        value, _ = self._app_id_property()
+        if value not in ("0", own):
+            logger.debug("app_id is %s; keep-alive skipped", value)
+            return
+        if value == own and age < self.app_id_refresh_seconds:
+            # The cloud can keep showing our id after the machine dropped it,
+            # and the machine ignores a refresh then. Registering as well
+            # brings such a registration back.
+            self._register_app_id(APP_ID_HEX)
+            self._refresh_app_id()
+            self._app_id_refreshed_at = self._app_id_last_refresh_frame = time.time()
+            return
+        self._ensure_app_id_locked()
 
     def get_properties(self) -> Any:
         """Fetches all available properties from the device."""
@@ -623,12 +703,18 @@ class Device:
             return APP_ID_HEX
 
         self._app_id_refreshed_at = 0.0
-        timeout = (
-            self.app_id_confirm_own_seconds
-            if value == own
-            else self.app_id_confirm_seconds
+        long_wait = (
+            value == "0"
+            and now - self._app_id_long_wait_failed_at
+            >= self.app_id_refresh_min_seconds
         )
-        if self._register_and_confirm(timeout):
+        if value == own:
+            timeout = self.app_id_confirm_own_seconds
+        elif long_wait:
+            timeout = self.app_id_confirm_unregistered_seconds
+        else:
+            timeout = self.app_id_confirm_seconds
+        if self._register_and_confirm(timeout, resend=long_wait):
             self._app_id_refreshed_at = self._app_id_last_refresh_frame = time.time()
             return APP_ID_HEX
 
@@ -640,6 +726,8 @@ class Device:
             logger.info("app id registration renewed without machine echo")
             self._app_id_refreshed_at = self._app_id_last_refresh_frame = time.time()
             return APP_ID_HEX
+        if long_wait:
+            self._app_id_long_wait_failed_at = time.time()
         if isinstance(value, str) and value != "0":
             try:
                 foreign = signed_decimal_to_hex(value)
@@ -653,7 +741,7 @@ class Device:
         logger.warning("app id registration not confirmed by the machine")
         return None
 
-    def _register_and_confirm(self, timeout: float) -> bool:
+    def _register_and_confirm(self, timeout: float, *, resend: bool = False) -> bool:
         """Register our app id and wait up to ``timeout`` s for the machine.
 
         Confirmed once ``app_id`` shows our id and either it changed to our
@@ -661,6 +749,8 @@ class Device:
         registration (the machine answers a registration with a fresh
         monitor frame within seconds). Transports without timestamps (LAN
         returns bare values) can only confirm through the value change.
+        ``resend`` sends the registration once more at the first check after
+        half the time.
         """
         own = hex_to_signed_decimal(APP_ID_HEX)
         monitor = self.resolve_property("monitor", "monitor")
@@ -672,6 +762,14 @@ class Device:
             remaining = deadline - time.monotonic()
             if remaining <= 0 or not self._machine_reachable():
                 return False
+            if resend and remaining <= timeout / 2:
+                resend = False
+                try:
+                    self._register_app_id(APP_ID_HEX)
+                except (OSError, ValueError, RuntimeError) as err:
+                    # The first one may still be confirmed: keep waiting,
+                    # unless the failure marked the machine unreachable.
+                    logger.debug("re-sending the registration failed: %s", err)
             time.sleep(min(self.app_id_confirm_poll, remaining))
             value, app_id_updated = self._app_id_property()
             if value != own:
@@ -1617,6 +1715,38 @@ class Device:
                 return entry
         return {}
 
+    def is_mug_variant(self, beverage_id: int) -> bool:
+        """Whether ``beverage_id`` is the mug (to-go) size of another drink.
+
+        A catalog fact from the device map (``"mug_variant": true`` on the
+        command-map entry): the machine has a beverage id of its own for the
+        same drink brewed into a mug, e.g. 80-86, 100-107 and 140-142 on the
+        ECAM452. It says nothing about whether to show it; that choice is
+        left to the integration.
+        """
+        return self.brew_entry(beverage_id).get("mug_variant") is True
+
+    def has_recipe(self, beverage_id: int) -> bool | None:
+        """Whether the machine publishes a profile recipe for ``beverage_id``.
+
+        A machine fact from the latest properties snapshot with profile
+        recipes (``seed_catalog_from_properties``), not a display rule:
+
+        - ``True``: that snapshot has a profile recipe datapoint for this
+          beverage id (any profile counts);
+        - ``False``: that snapshot has profile recipes, none for this id;
+        - ``None``: unknown, no snapshot with profile recipes yet.
+
+        The beverage id comes from the decoded ``0xA6`` payload, not from the
+        datapoint name (names carry slot indices on some models). The
+        drink-menu order is not used: it does not list every drink the
+        machine has a recipe for. Custom slots (230-235) can publish a zeroed
+        recipe while empty, so ``True`` does not mean a slot is programmed;
+        that is ``Beverage.defined`` in ``beverage_catalog``.
+        """
+        ids = self._recipe_beverage_ids
+        return None if ids is None else beverage_id in ids
+
     def beverage_catalog(
         self, *, fetch_priority: bool = True
     ) -> list[ecam_catalog.Beverage]:
@@ -2009,6 +2139,21 @@ class Device:
             return False
         return status in _STANDBY_STATUS_NAMES
 
+    def setting_options(self, key: str) -> dict[int, str]:
+        """The options of a writable setting this model offers (index -> label).
+
+        The map's ``setting_levels`` caps how many levels count, like the app,
+        which offers as many coffee temperatures as the machine reports in
+        param 194 (three on the Eletta Explore, four on the Soul).
+        """
+        setting = ecam_settings.SETTING_OPTION_MAPS.get(key)
+        if setting is None:
+            raise ValueError(f"unknown setting {key!r}")
+        levels = self.setting_levels.get(key, setting.default_levels)
+        if levels is None:
+            return dict(setting.options)
+        return {i: label for i, label in setting.options.items() if i < levels}
+
     def set_setting(self, key: str, option_index: int) -> bool:
         """Write a writable setting (session-gated ``0x90`` + ack/read-back).
 
@@ -2034,10 +2179,11 @@ class Device:
         setting = ecam_settings.SETTING_OPTION_MAPS.get(key)
         if setting is None:
             raise ValueError(f"unknown setting {key!r}")
-        if option_index not in setting.options:
+        options = self.setting_options(key)
+        if option_index not in options:
             raise ValueError(
                 f"option {option_index} out of range for {key!r} "
-                f"(allowed: {sorted(setting.options)})"
+                f"(allowed: {sorted(options)})"
             )
         return self._write_setting_confirmed(
             key,
@@ -2544,6 +2690,7 @@ class Device:
         }
         with self._fetch_lock:
             self._recipe_datapoints.update(index)
+            self._recipe_beverage_ids = frozenset(bev for _, bev in index)
             self._seeded_beverages.update(extra)
         logger.debug(
             "cloud catalogue seed: %d recipe datapoints indexed, extra beverages %s",
