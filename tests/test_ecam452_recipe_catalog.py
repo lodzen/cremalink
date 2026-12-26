@@ -136,6 +136,21 @@ def test_seed_fills_bounds_and_menu_order_for_ecam452():
     assert dev.recipe_priority_loaded(1)
 
 
+def test_bundled_recipe_blob_does_not_crash_the_seed():
+    # No known machine bundles its recipes today — the ECAM452 publishes
+    # them as plain datapoints — but a bundled a6f0 blob must not raise:
+    # iter_blobs names it "<datapoint>/<key>", which is not a snapshot key,
+    # and the lookup there used to kill the whole seed with a KeyError
+    # (cremalink-ha#19).
+    snap = _snapshot()
+    snap["d300_recipes"] = json.dumps({"espresso": snap.pop("d059_rec_1_espresso")})
+    dev = _device(dict(snap))
+
+    assert dev.seed_catalog_from_properties(snap) == 2
+    assert dev.has_recipe(1) is True
+    assert dev.recipe_priority_loaded(1)
+
+
 def test_beverage_catalog_includes_cold_brew_and_defined_custom_slots():
     snap = _snapshot()
     dev = _device(dict(snap))

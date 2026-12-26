@@ -3150,7 +3150,12 @@ class Device:
                 and len(payload) >= 2
             ):
                 index.setdefault((payload[0], payload[1]), name)
-                recipes[name] = {"value": properties[name]}
+                # Re-encode the blob itself rather than properties[name]:
+                # inside a JSON bundle the iterated name is the composite
+                # "<datapoint>/<key>", which is not a key of the snapshot
+                # (a lookup there raised KeyError and killed the whole
+                # seed — cremalink-ha#19).
+                recipes[name] = {"value": b64encode(blob["frame"]).decode()}
         if custom_names:
             with self._fetch_lock:
                 self._custom_names.update(custom_names)

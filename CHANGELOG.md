@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.0.0.dev18
+
+- **Cloud catalogue seed no longer crashes on bundled recipe blobs:**
+  `_index_recipe_datapoints` looked each iterated blob name up in the
+  snapshot, but blobs inside a JSON bundle datapoint iterate under the
+  composite name `<datapoint>/<key>`, which is not a snapshot key — the
+  `KeyError` killed the whole seed: no factory descriptors, no menu
+  orders, no recipe datapoint index, and striker machines have no lazy
+  fallback (cremalink-ha#19). The blob value is now re-encoded from its
+  own decoded frame instead. No known machine bundles its recipes today;
+  the fix is defensive.
+
 ## 2.0.0.dev17
 
 Changes since 2.0.0.dev16 (and earlier entries not yet listed under a version):
