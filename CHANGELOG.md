@@ -1,6 +1,9 @@
 # Changelog
 
-## 2.0.0.dev19
+## 2.0.0
+
+First stable release of the 2.0 series. It includes all changes from the
+2.0.0 development pre-releases, plus these final changes:
 
 - **Modified standard recipe means exactly `INDEX_LENGTH == 4`:** values
   above 4, including `255` as the to-go recipes' "no size" value, no

@@ -30,7 +30,7 @@ license = "AGPL-3.0-or-later"
 license-files = ["LICENSE"]
 keywords = ["Local Control", "Cloud Control", "Coffee Machine", "IoT"]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
 
     "Intended Audience :: Developers",
     "Intended Audience :: End Users/Desktop",
