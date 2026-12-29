@@ -6,14 +6,14 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>cremalink &mdash; cremalink 0.0.0 documentation</title>
+  <title>cremalink &mdash; cremalink 0.1.dev1+gaafc1f256 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=7026087e"></script>
+      <script src="../_static/documentation_options.js?v=a1235fe3"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/js/theme.js"></script>
@@ -111,6 +111,8 @@
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.app_id_confirm_own_seconds"><code class="docutils literal notranslate"><span class="pre">Device.app_id_confirm_own_seconds</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.app_id_confirm_poll"><code class="docutils literal notranslate"><span class="pre">Device.app_id_confirm_poll</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.app_id_confirm_seconds"><code class="docutils literal notranslate"><span class="pre">Device.app_id_confirm_seconds</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.app_id_confirm_unregistered_seconds"><code class="docutils literal notranslate"><span class="pre">Device.app_id_confirm_unregistered_seconds</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.app_id_keepalive_seconds"><code class="docutils literal notranslate"><span class="pre">Device.app_id_keepalive_seconds</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.app_id_refresh_min_seconds"><code class="docutils literal notranslate"><span class="pre">Device.app_id_refresh_min_seconds</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.app_id_refresh_seconds"><code class="docutils literal notranslate"><span class="pre">Device.app_id_refresh_seconds</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.bean_systems"><code class="docutils literal notranslate"><span class="pre">Device.bean_systems()</span></code></a></li>
@@ -143,9 +145,12 @@
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.get_setting_bits"><code class="docutils literal notranslate"><span class="pre">Device.get_setting_bits()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.get_settings"><code class="docutils literal notranslate"><span class="pre">Device.get_settings()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.get_statistics"><code class="docutils literal notranslate"><span class="pre">Device.get_statistics()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.has_recipe"><code class="docutils literal notranslate"><span class="pre">Device.has_recipe()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.health"><code class="docutils literal notranslate"><span class="pre">Device.health()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#id5"><code class="docutils literal notranslate"><span class="pre">Device.ip</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.is_mug_variant"><code class="docutils literal notranslate"><span class="pre">Device.is_mug_variant()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#id6"><code class="docutils literal notranslate"><span class="pre">Device.is_online</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.keep_registration_alive"><code class="docutils literal notranslate"><span class="pre">Device.keep_registration_alive()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#id7"><code class="docutils literal notranslate"><span class="pre">Device.lan_key</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#id8"><code class="docutils literal notranslate"><span class="pre">Device.last_seen</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.machine_profile"><code class="docutils literal notranslate"><span class="pre">Device.machine_profile</span></code></a></li>
@@ -158,15 +163,20 @@
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#id11"><code class="docutils literal notranslate"><span class="pre">Device.nickname</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.profile_poll_seconds"><code class="docutils literal notranslate"><span class="pre">Device.profile_poll_seconds</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#id12"><code class="docutils literal notranslate"><span class="pre">Device.property_map</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.publishes_favorites"><code class="docutils literal notranslate"><span class="pre">Device.publishes_favorites()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.read_catalog"><code class="docutils literal notranslate"><span class="pre">Device.read_catalog()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.recipe_beverage_order"><code class="docutils literal notranslate"><span class="pre">Device.recipe_beverage_order</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.recipe_params"><code class="docutils literal notranslate"><span class="pre">Device.recipe_params()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.recipe_priority_loaded"><code class="docutils literal notranslate"><span class="pre">Device.recipe_priority_loaded()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.recipe_save_confirm_seconds"><code class="docutils literal notranslate"><span class="pre">Device.recipe_save_confirm_seconds</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.refresh_current_profile"><code class="docutils literal notranslate"><span class="pre">Device.refresh_current_profile()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.refresh_monitor"><code class="docutils literal notranslate"><span class="pre">Device.refresh_monitor()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.reset_recipe"><code class="docutils literal notranslate"><span class="pre">Device.reset_recipe()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.resolve_property"><code class="docutils literal notranslate"><span class="pre">Device.resolve_property()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.response_poll"><code class="docutils literal notranslate"><span class="pre">Device.response_poll</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.response_timeout"><code class="docutils literal notranslate"><span class="pre">Device.response_timeout</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.savable_recipe_params"><code class="docutils literal notranslate"><span class="pre">Device.savable_recipe_params()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.save_recipe"><code class="docutils literal notranslate"><span class="pre">Device.save_recipe()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#id13"><code class="docutils literal notranslate"><span class="pre">Device.scheme</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.seed_catalog_from_properties"><code class="docutils literal notranslate"><span class="pre">Device.seed_catalog_from_properties()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="cremalink.html#cremalink.Device.select_bean_system"><code class="docutils literal notranslate"><span class="pre">Device.select_bean_system()</span></code></a></li>

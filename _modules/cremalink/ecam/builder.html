@@ -5,14 +5,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>cremalink.ecam.builder &mdash; cremalink 0.0.0 documentation</title>
+  <title>cremalink.ecam.builder &mdash; cremalink 0.1.dev1+gaafc1f256 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=7026087e"></script>
+      <script src="../../../_static/documentation_options.js?v=a1235fe3"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/theme.js"></script>
@@ -164,7 +164,7 @@
 
 <span class="c1">#: Default recipe TLVs (captured hot-water command: 250 ml, temp index 1).</span>
 <span class="c1">#: The trailing brew trailer byte is NOT part of the recipe — ``build_brew``</span>
-<span class="c1">#: appends ``(profile_slot&lt;&lt;2)|accessory`` itself. Opaque bytes — brews are</span>
+<span class="c1">#: appends ``(profile_slot&lt;&lt;2)|brew_command`` itself. Opaque bytes — brews are</span>
 <span class="c1">#: normally built from the machine's own ``0xA6`` recipe or a command-map</span>
 <span class="c1">#: entry; this is only a safe fallback.</span>
 <span class="n">DEFAULT_RECIPE</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">([</span><span class="mh">0x0F</span><span class="p">,</span> <span class="mh">0x00</span><span class="p">,</span> <span class="mh">0xFA</span><span class="p">,</span> <span class="mh">0x1B</span><span class="p">,</span> <span class="mh">0x01</span><span class="p">])</span>
@@ -185,9 +185,52 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">BrewAction</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">Enum</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Action/strength byte of a ``0x83`` brew frame."""</span>
 
+    <span class="n">DONTCARE</span> <span class="o">=</span> <span class="mh">0x00</span>
     <span class="n">START</span> <span class="o">=</span> <span class="mh">0x01</span>
     <span class="n">STOP</span> <span class="o">=</span> <span class="mh">0x02</span></div>
 
+
+
+<div class="viewcode-block" id="BrewCommand">
+<a class="viewcode-back" href="../../../api/cremalink.ecam.builder.html#cremalink.ecam.BrewCommand">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">BrewCommand</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">Enum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Tail low bits of a ``0x83`` frame — what the machine does with the</span>
+<span class="sd">    recipe payload (DECODED.md ``m6.b``; protocol.md §14.13).</span>
+
+<span class="sd">    The inversion variants (5/6/7) are deliberately absent: their encoding</span>
+<span class="sd">    overlaps the profile low bit and is unresolved, so they must not be</span>
+<span class="sd">    offered as if they were wire-safe.</span>
+<span class="sd">    """</span>
+
+    <span class="n">DELETE_BEVERAGE</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">SAVE_BEVERAGE</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="n">PREPARE_BEVERAGE</span> <span class="o">=</span> <span class="mi">2</span>
+    <span class="n">PREPARE_AND_SAVE_BEVERAGE</span> <span class="o">=</span> <span class="mi">3</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_brew_command_value</span><span class="p">(</span><span class="n">accessory</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">brew_command</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="n">BrewCommand</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Resolve the legacy ``accessory`` name to the protocol brew command.</span>
+
+<span class="sd">    ``accessory`` is kept as the backwards-compatible parameter name used</span>
+<span class="sd">    by the packaged command maps; on the verified Soul corpus its value is</span>
+<span class="sd">    the tail command (normal brews carry ``PREPARE_BEVERAGE=2``). Passing</span>
+<span class="sd">    both is accepted only when they do not describe different commands.</span>
+<span class="sd">    Values outside 0–3 are rejected rather than masked into a different</span>
+<span class="sd">    command — the inversion encodings 5–7 are not wire-safe (§14.13).</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">brew_command</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">command</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">accessory</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">command</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">brew_command</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">int</span><span class="p">(</span><span class="n">accessory</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">command</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"conflicting brew command values: accessory=</span><span class="si">{</span><span class="n">accessory</span><span class="si">!r}</span><span class="s2">, "</span>
+                <span class="sa">f</span><span class="s2">"brew_command=</span><span class="si">{</span><span class="n">brew_command</span><span class="si">!r}</span><span class="s2">"</span>
+            <span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">command</span> <span class="o">&lt;=</span> <span class="mh">0x03</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"brew command out of range: </span><span class="si">{</span><span class="n">command</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">command</span>
 
 
 <div class="viewcode-block" id="PowerCommand">
@@ -262,12 +305,16 @@
     <span class="o">*</span><span class="p">,</span>
     <span class="n">profile_slot</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
     <span class="n">accessory</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+    <span class="n">brew_command</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="n">BrewCommand</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Build a ``0x83`` brew frame.</span>
 
-<span class="sd">    ``0D LEN 83 F0 &lt;bev&gt; &lt;action&gt; &lt;recipe…&gt; &lt;(profile_slot&lt;&lt;2)|accessory&gt;``</span>
+<span class="sd">    ``0D LEN 83 F0 &lt;bev&gt; &lt;action&gt; &lt;recipe…&gt; &lt;(profile_slot&lt;&lt;2)|command&gt;``</span>
 <span class="sd">    — the frame names its profile in the trailer byte; the recipe bytes</span>
 <span class="sd">    must be that same profile's values (``0xA6`` reads are profile-scoped).</span>
+<span class="sd">    ``brew_command`` is the protocol-accurate name for the tail low bits;</span>
+<span class="sd">    ``accessory`` remains accepted for compatibility with existing callers</span>
+<span class="sd">    and command maps.</span>
 <span class="sd">    """</span>
     <span class="n">_require_profile</span><span class="p">(</span><span class="n">profile</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">beverage_id</span> <span class="o">&lt;=</span> <span class="mh">0xFF</span><span class="p">:</span>
@@ -280,7 +327,8 @@
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"recipe payload too large: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">recipe_b</span><span class="p">)</span><span class="si">}</span><span class="s2"> bytes"</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">profile_slot</span> <span class="o">&lt;=</span> <span class="mh">0x3F</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"profile_slot out of range: </span><span class="si">{</span><span class="n">profile_slot</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
-    <span class="n">tail</span> <span class="o">=</span> <span class="p">(</span><span class="n">profile_slot</span> <span class="o">&lt;&lt;</span> <span class="mi">2</span><span class="p">)</span> <span class="o">|</span> <span class="p">(</span><span class="n">accessory</span> <span class="o">&amp;</span> <span class="mh">0x03</span><span class="p">)</span>
+    <span class="n">command</span> <span class="o">=</span> <span class="n">_brew_command_value</span><span class="p">(</span><span class="n">accessory</span><span class="p">,</span> <span class="n">brew_command</span><span class="p">)</span>
+    <span class="n">tail</span> <span class="o">=</span> <span class="p">(</span><span class="n">profile_slot</span> <span class="o">&lt;&lt;</span> <span class="mi">2</span><span class="p">)</span> <span class="o">|</span> <span class="n">command</span>
     <span class="k">return</span> <span class="n">_frame</span><span class="p">(</span>
         <span class="n">REQ_BREW</span><span class="p">,</span> <span class="mh">0xF0</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">([</span><span class="n">beverage_id</span><span class="p">,</span> <span class="n">action_i</span><span class="p">])</span> <span class="o">+</span> <span class="n">recipe_b</span> <span class="o">+</span> <span class="nb">bytes</span><span class="p">([</span><span class="n">tail</span><span class="p">])</span>
     <span class="p">)</span></div>
@@ -340,6 +388,7 @@
     <span class="o">*</span><span class="p">,</span>
     <span class="n">profile_slot</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
     <span class="n">accessory</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+    <span class="n">brew_command</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="n">BrewCommand</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Build a ``0x83`` brew frame straight from a ``{param_id: value}`` map.</span>
 
@@ -374,6 +423,7 @@
         <span class="n">profile</span><span class="p">,</span>
         <span class="n">profile_slot</span><span class="o">=</span><span class="n">profile_slot</span><span class="p">,</span>
         <span class="n">accessory</span><span class="o">=</span><span class="n">accessory</span><span class="p">,</span>
+        <span class="n">brew_command</span><span class="o">=</span><span class="n">brew_command</span><span class="p">,</span>
     <span class="p">)</span></div>
 
 

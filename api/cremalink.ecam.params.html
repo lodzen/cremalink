@@ -6,14 +6,14 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>cremalink.ecam.params module &mdash; cremalink 0.0.0 documentation</title>
+  <title>cremalink.ecam.params module &mdash; cremalink 0.1.dev1+gaafc1f256 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=7026087e"></script>
+      <script src="../_static/documentation_options.js?v=a1235fe3"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/js/theme.js"></script>
@@ -258,9 +258,29 @@ stored value via <code class="docutils literal notranslate"><span class="pre">E0
 </dd></dl>
 
 <dl class="py data">
+<dt class="sig sig-object py" id="cremalink.ecam.params.TAG_ACCESSORIO">
+<span class="sig-prename descclassname"><span class="pre">cremalink.ecam.params.</span></span><span class="sig-name descname"><span class="pre">TAG_ACCESSORIO</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">28</span></span><a class="headerlink" href="#cremalink.ecam.params.TAG_ACCESSORIO" title="Link to this definition"></a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">0xB0</span></code> tag carrying the accessory descriptor.</p>
+</dd></dl>
+
+<dl class="py data">
 <dt class="sig sig-object py" id="cremalink.ecam.params.TAG_COFFEE">
 <span class="sig-prename descclassname"><span class="pre">cremalink.ecam.params.</span></span><span class="sig-name descname"><span class="pre">TAG_COFFEE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1</span></span><a class="headerlink" href="#cremalink.ecam.params.TAG_COFFEE" title="Link to this definition"></a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">0xB0</span></code> tag carrying the coffee amount (<code class="docutils literal notranslate"><span class="pre">m6.i.COFFEE</span></code>).</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="cremalink.ecam.params.TAG_INDEX_LENGTH">
+<span class="sig-prename descclassname"><span class="pre">cremalink.ecam.params.</span></span><span class="sig-name descname"><span class="pre">TAG_INDEX_LENGTH</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">27</span></span><a class="headerlink" href="#cremalink.ecam.params.TAG_INDEX_LENGTH" title="Link to this definition"></a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">0xB0</span></code> tag carrying the app’s mug/length index. Value 4 is the
+WiFi-app’s modified-standard-recipe marker (protocol.md §14.13).</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="cremalink.ecam.params.TAG_INVERSION">
+<span class="sig-prename descclassname"><span class="pre">cremalink.ecam.params.</span></span><span class="sig-name descname"><span class="pre">TAG_INVERSION</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">12</span></span><a class="headerlink" href="#cremalink.ecam.params.TAG_INVERSION" title="Link to this definition"></a></dt>
+<dd><p>Stored recipe flag selecting the inversion preparation order — never a
+user slider (<code class="docutils literal notranslate"><span class="pre">RecipeData.T()</span></code>; research.md R12).</p>
 </dd></dl>
 
 <dl class="py data">

@@ -6,14 +6,14 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>cremalink.ecam.statistics module &mdash; cremalink 0.0.0 documentation</title>
+  <title>cremalink.ecam.statistics module &mdash; cremalink 0.1.dev1+gaafc1f256 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=7026087e"></script>
+      <script src="../_static/documentation_options.js?v=a1235fe3"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/js/theme.js"></script>
@@ -212,6 +212,32 @@ fill level and not part of this set.</p>
 </dd></dl>
 
 <dl class="py data">
+<dt class="sig sig-object py" id="cremalink.ecam.statistics.DATAPOINT_ONLY_COUNTERS">
+<span class="sig-prename descclassname"><span class="pre">cremalink.ecam.statistics.</span></span><span class="sig-name descname"><span class="pre">DATAPOINT_ONLY_COUNTERS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">frozenset({'descale_percentage',</span> <span class="pre">'descale_status',</span> <span class="pre">'filter_percentage',</span> <span class="pre">'grounds_container_percentage'})</span></span><a class="headerlink" href="#cremalink.ecam.statistics.DATAPOINT_ONLY_COUNTERS" title="Link to this definition"></a></dt>
+<dd><p>Logical counters with no native <code class="docutils literal notranslate"><span class="pre">0xA2</span></code> twin. On LAN-capable native
+machines these are the only datapoint counters worth their queue cost
+— one property GET per machine poll, protocol.md §14.12 — because
+every other logical counter duplicates an A2 statistic the paging
+fetch already delivers (beverage counts, descales, water, filters).
+Live-verified 2026-12-07 on an awake PrimaDonna Soul: the backing
+per-name GETs answer real values matching the cloud mirror
+(cloud-properties.md “Maintenance percentages”). In standby the same
+GETs answer template zeros — callers must not fetch them while the
+machine sleeps.
+Trimmed 2026-12-07 to the display-verified maintenance levels plus
+the descale flag. Each backing costs one machine poll cycle per
+fetch (protocol.md §14.14 — no batching exists), and the dropped
+four were not trustworthy enough to show: <code class="docutils literal notranslate"><span class="pre">grounds_counter</span></code>
+(d551) decreased week-over-week twice, so it is no lifetime counter
+and its reset rule is unknown; <code class="docutils literal notranslate"><span class="pre">water_filter_quantity</span></code> (d555)
+read a constant implausible 1 in every observation;
+<code class="docutils literal notranslate"><span class="pre">water_hardness</span></code> (d556) is a static configuration value, not a
+consumable, and never resolved over LAN. Cloud-counters maps are
+unaffected — they resolve whatever their datapoint cache already
+carries at zero machine cost.</p>
+</dd></dl>
+
+<dl class="py data">
 <dt class="sig sig-object py" id="cremalink.ecam.statistics.STAT_LABELS">
 <span class="sig-prename descclassname"><span class="pre">cremalink.ecam.statistics.</span></span><span class="sig-name descname"><span class="pre">STAT_LABELS</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{105:</span> <span class="pre">('descales',</span> <span class="pre">'count'),</span> <span class="pre">106:</span> <span class="pre">('water_total',</span> <span class="pre">'l'),</span> <span class="pre">108:</span> <span class="pre">('filters',</span> <span class="pre">'count'),</span> <span class="pre">115:</span> <span class="pre">('milk_cleans',</span> <span class="pre">'count'),</span> <span class="pre">3000:</span> <span class="pre">('total_black',</span> <span class="pre">'count'),</span> <span class="pre">3001:</span> <span class="pre">('total_milk_coffee',</span> <span class="pre">'count'),</span> <span class="pre">3002:</span> <span class="pre">('total_other',</span> <span class="pre">'count'),</span> <span class="pre">3003:</span> <span class="pre">('total_milk_only',</span> <span class="pre">'count'),</span> <span class="pre">3004:</span> <span class="pre">('total_espressos',</span> <span class="pre">'count'),</span> <span class="pre">3005:</span> <span class="pre">('espresso',</span> <span class="pre">'count'),</span> <span class="pre">3006:</span> <span class="pre">('coffee',</span> <span class="pre">'count'),</span> <span class="pre">3007:</span> <span class="pre">('long_coffee',</span> <span class="pre">'count'),</span> <span class="pre">3008:</span> <span class="pre">('doppio',</span> <span class="pre">'count'),</span> <span class="pre">3009:</span> <span class="pre">('americano',</span> <span class="pre">'count'),</span> <span class="pre">3010:</span> <span class="pre">('cappuccino',</span> <span class="pre">'count'),</span> <span class="pre">3011:</span> <span class="pre">('latte_macchiato',</span> <span class="pre">'count'),</span> <span class="pre">3012:</span> <span class="pre">('caffe_latte',</span> <span class="pre">'count'),</span> <span class="pre">3013:</span> <span class="pre">('flat_white',</span> <span class="pre">'count'),</span> <span class="pre">3014:</span> <span class="pre">('espresso_macchiato',</span> <span class="pre">'count'),</span> <span class="pre">3015:</span> <span class="pre">('hot_milk',</span> <span class="pre">'count'),</span> <span class="pre">3016:</span> <span class="pre">('cappuccino_doppio',</span> <span class="pre">'count'),</span> <span class="pre">3017:</span> <span class="pre">('cappuccino_mix',</span> <span class="pre">'count'),</span> <span class="pre">3018:</span> <span class="pre">('hot_water',</span> <span class="pre">'count'),</span> <span class="pre">3019:</span> <span class="pre">('tea',</span> <span class="pre">'count'),</span> <span class="pre">3020:</span> <span class="pre">('coffee_pot',</span> <span class="pre">'count'),</span> <span class="pre">3021:</span> <span class="pre">('choco',</span> <span class="pre">'count'),</span> <span class="pre">3025:</span> <span class="pre">('tea_iced',</span> <span class="pre">'count'),</span> <span class="pre">43010:</span> <span class="pre">('total_beverages',</span> <span class="pre">'count')}</span></span><a class="headerlink" href="#cremalink.ecam.statistics.STAT_LABELS" title="Link to this definition"></a></dt>
 <dd><p>Official labels for the A2 sparse ids, verified against the machine’s
@@ -266,7 +292,9 @@ own statistics display (<code class="docutils literal notranslate"><span class="
 <dl class="py attribute">
 <dt class="sig sig-object py" id="cremalink.ecam.statistics.StatisticsReport.cloud_counters">
 <span class="sig-name descname"><span class="pre">cloud_counters</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#cremalink.ecam.statistics.StatisticsReport.cloud_counters" title="Link to this definition"></a></dt>
-<dd><p>logical cloud counters when source == “cloud_counters”</p>
+<dd><p>logical datapoint counters — full set when source is
+“cloud_counters”; on native LAN fetches only the
+<code class="docutils literal notranslate"><span class="pre">DATAPOINT_ONLY_COUNTERS</span></code> subset (no 0xA2 twin) is filled</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -312,6 +340,17 @@ first part names the candidate’s datapoint).</p>
 <dt class="sig sig-object py" id="cremalink.ecam.statistics.counter_breakdown">
 <span class="sig-prename descclassname"><span class="pre">cremalink.ecam.statistics.</span></span><span class="sig-name descname"><span class="pre">counter_breakdown</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">val</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="reference internal" href="../_modules/cremalink/ecam/statistics.html#counter_breakdown"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#cremalink.ecam.statistics.counter_breakdown" title="Link to this definition"></a></dt>
 <dd><p>Return the per-recipe JSON breakdown of a counter, else <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="cremalink.ecam.statistics.datapoint_counter_backings">
+<span class="sig-prename descclassname"><span class="pre">cremalink.ecam.statistics.</span></span><span class="sig-name descname"><span class="pre">datapoint_counter_backings</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">statistics_datapoints</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Iterable" title="(in Python v3.15)"><span class="pre">Iterable</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../_modules/cremalink/ecam/statistics.html#datapoint_counter_backings"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#cremalink.ecam.statistics.datapoint_counter_backings" title="Link to this definition"></a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">{logical:</span> <span class="pre">datapoint_name}</span></code> for the <a class="reference internal" href="#cremalink.ecam.statistics.DATAPOINT_ONLY_COUNTERS" title="cremalink.ecam.statistics.DATAPOINT_ONLY_COUNTERS"><code class="xref py py-data docutils literal notranslate"><span class="pre">DATAPOINT_ONLY_COUNTERS</span></code></a>
+a machine map backs.</p>
+<p>First present candidate wins, same rule as
+<a class="reference internal" href="#cremalink.ecam.statistics.resolve_cloud_counters" title="cremalink.ecam.statistics.resolve_cloud_counters"><code class="xref py py-func docutils literal notranslate"><span class="pre">resolve_cloud_counters()</span></code></a>. The result drives both the LAN fetch
+(which names to GET) and entity creation (which logicals exist), so
+the two never disagree.</p>
 </dd></dl>
 
 <dl class="py function">

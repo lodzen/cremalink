@@ -5,14 +5,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>cremalink.domain.device &mdash; cremalink 0.0.0 documentation</title>
+  <title>cremalink.domain.device &mdash; cremalink 0.1.dev1+gaafc1f256 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=7026087e"></script>
+      <script src="../../../_static/documentation_options.js?v=a1235fe3"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/theme.js"></script>
@@ -166,7 +166,18 @@
     <span class="n">values</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span>
     <span class="n">source</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"profile"</span><span class="p">,</span> <span class="s2">"default"</span><span class="p">]</span>
     <span class="n">bounds</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]</span>
-    <span class="n">bean_slot</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span></div>
+    <span class="n">bean_slot</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">index_length</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Stored ``INDEX_LENGTH(27)``, when the recipe carries it.</span>
+
+<span class="sd">        The WiFi-side Coffee Link classification treats value ``4`` on a</span>
+<span class="sd">        standard profile recipe as modified/"My Recipe"; values below 4</span>
+<span class="sd">        are the normal preset indices. This is only the machine</span>
+<span class="sd">        fact — callers decide how to present it (protocol.md §14.13).</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ecam_params</span><span class="o">.</span><span class="n">TAG_INDEX_LENGTH</span><span class="p">)</span></div>
 
 
 
@@ -288,6 +299,10 @@
     <span class="c1">#: (ECAM452), so a shorter window reported accepted writes as failed</span>
     <span class="c1">#: and resent them. A confirmed write still returns as soon as seen.</span>
     <span class="n">write_confirm_seconds</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">45.0</span>
+    <span class="c1">#: Recipe-save confirmation window. Live Soul saves republished the</span>
+    <span class="c1">#: backing recipe in ~2 s; §14.11 treats no write republish within</span>
+    <span class="c1">#: ~10 s as a degraded session rather than eventual commit.</span>
+    <span class="n">recipe_save_confirm_seconds</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">10.0</span>
     <span class="c1"># Internal per-device session/response state (never shared).</span>
     <span class="n">_session_gate</span><span class="p">:</span> <span class="n">SessionGate</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">init</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="c1"># Last 0xA9-acknowledged profile index (0 = none acked yet).</span>
@@ -327,6 +342,12 @@
     <span class="n">_recipe_datapoints</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span>
         <span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">,</span> <span class="n">init</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span>
     <span class="p">)</span>
+    <span class="c1">#: Beverage ids of the profile recipes (any profile) in the latest</span>
+    <span class="c1">#: snapshot that had any; replaced as a whole so ``has_recipe`` reads it</span>
+    <span class="c1">#: without the fetch lock. ``None`` until such a snapshot was seeded.</span>
+    <span class="n">_recipe_beverage_ids</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span>
+        <span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">init</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span>
+    <span class="p">)</span>
     <span class="c1">#: Beverages a cloud snapshot showed beyond the model table (cold brew)</span>
     <span class="c1">#: plus the custom slots with their ``defined`` state, merged into</span>
     <span class="c1">#: ``beverage_catalog``.</span>
@@ -358,6 +379,13 @@
     <span class="c1">#: seconds; a few spaced reads keep the request count low).</span>
     <span class="n">app_id_confirm_seconds</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">10.0</span>
     <span class="n">app_id_confirm_poll</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">3.0</span>
+    <span class="c1">#: Longer wait while the cloud shows nobody registered (``0``): the</span>
+    <span class="c1">#: confirmation can miss a 10 s window there. The registration is sent</span>
+    <span class="c1">#: once more after half the time in case the first one got lost. After</span>
+    <span class="c1">#: such a wait failed, the next ones are short again for a minute, so</span>
+    <span class="c1">#: several callers in a row don't add up long waits on a dead machine.</span>
+    <span class="n">app_id_confirm_unregistered_seconds</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">25.0</span>
+    <span class="n">_app_id_long_wait_failed_at</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">init</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="c1">#: Shorter wait when the cloud already shows our id: a machine that</span>
     <span class="c1">#: still holds it republishes nothing, so the wait only costs time</span>
     <span class="c1">#: (seen live: no answer within 10 s). Real confirmations took 3–5 s.</span>
@@ -370,6 +398,13 @@
     <span class="c1">#: (a command sent with an app's id kept that registration alive).</span>
     <span class="n">app_id_refresh_min_seconds</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">60.0</span>
     <span class="n">_app_id_last_refresh_frame</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">init</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="c1">#: ``keep_registration_alive`` acts once the last registration/refresh is</span>
+    <span class="c1">#: older than this. Nothing confirms a renewal, so one may get lost: with</span>
+    <span class="c1">#: a call every 30 s the next one still goes out before the ~300 s are up</span>
+    <span class="c1">#: (at the app's 140 s it would be due right at the limit).</span>
+    <span class="n">app_id_keepalive_seconds</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">120.0</span>
+    <span class="c1"># Unix time ``keep_registration_alive`` last looked at the registration.</span>
+    <span class="n">_app_id_keepalive_checked_at</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">init</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="c1"># Serialises registration and session announces: Home Assistant runs</span>
     <span class="c1"># several executor jobs at once on setup, and each one used to register.</span>
     <span class="n">_app_id_lock</span><span class="p">:</span> <span class="n">threading</span><span class="o">.</span><span class="n">RLock</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span>
@@ -510,6 +545,63 @@
 <span class="w">        </span><span class="sd">"""Requests a refresh of the device's monitoring data."""</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_upstream_call</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">transport</span><span class="o">.</span><span class="n">refresh_monitor</span><span class="p">)</span></div>
 
+
+<div class="viewcode-block" id="Device.keep_registration_alive">
+<a class="viewcode-back" href="../../../api/cremalink.domain.device.html#cremalink.Device.keep_registration_alive">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">keep_registration_alive</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Keep our app-id registration alive between commands.</span>
+
+<span class="sd">        The machine drops a registration ~300 s after the last frame with its</span>
+<span class="sd">        id, and reading the monitor does not extend it. The next command then</span>
+<span class="sd">        has to register first and wait for the machine. Call this every 30 s</span>
+<span class="sd">        or so (e.g. on every poll) while the machine is awake and in use: it</span>
+<span class="sd">        renews the registration before it lapses, or registers when there is</span>
+<span class="sd">        none.</span>
+
+<span class="sd">        While another app's id is shown, or the id cannot be read, nothing is</span>
+<span class="sd">        sent. The other way round the De'Longhi app cannot connect while ours</span>
+<span class="sd">        is kept alive, so stop calling it when nobody uses the machine.</span>
+
+<span class="sd">        Does nothing on machines without an app-id registration. When it has</span>
+<span class="sd">        to register it blocks like a command does, and commands sent meanwhile</span>
+<span class="sd">        wait for it. Errors are only logged; the next command registers as</span>
+<span class="sd">        usual.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">property_map</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"app_id"</span><span class="p">):</span>
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_app_id_lock</span><span class="o">.</span><span class="n">acquire</span><span class="p">(</span><span class="n">blocking</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+            <span class="k">return</span>  <span class="c1"># a command is taking care of the registration right now</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_keep_registration_alive_locked</span><span class="p">()</span>
+        <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="ne">RuntimeError</span><span class="p">)</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"registration keep-alive failed: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_app_id_lock</span><span class="o">.</span><span class="n">release</span><span class="p">()</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_keep_registration_alive_locked</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">now</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+        <span class="n">age</span> <span class="o">=</span> <span class="n">now</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">_app_id_refreshed_at</span>
+        <span class="k">if</span> <span class="n">age</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">app_id_keepalive_seconds</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="c1"># Without a registration of ours, look at most once a minute.</span>
+        <span class="k">if</span> <span class="n">now</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">_app_id_keepalive_checked_at</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">app_id_refresh_min_seconds</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_app_id_keepalive_checked_at</span> <span class="o">=</span> <span class="n">now</span>
+        <span class="n">own</span> <span class="o">=</span> <span class="n">hex_to_signed_decimal</span><span class="p">(</span><span class="n">APP_ID_HEX</span><span class="p">)</span>
+        <span class="n">value</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_app_id_property</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">value</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"0"</span><span class="p">,</span> <span class="n">own</span><span class="p">):</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"app_id is </span><span class="si">%s</span><span class="s2">; keep-alive skipped"</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="n">value</span> <span class="o">==</span> <span class="n">own</span> <span class="ow">and</span> <span class="n">age</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">app_id_refresh_seconds</span><span class="p">:</span>
+            <span class="c1"># The cloud can keep showing our id after the machine dropped it,</span>
+            <span class="c1"># and the machine ignores a refresh then. Registering as well</span>
+            <span class="c1"># brings such a registration back.</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_register_app_id</span><span class="p">(</span><span class="n">APP_ID_HEX</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_refresh_app_id</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_app_id_refreshed_at</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_app_id_last_refresh_frame</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+            <span class="k">return</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_ensure_app_id_locked</span><span class="p">()</span>
 
 <div class="viewcode-block" id="Device.get_properties">
 <a class="viewcode-back" href="../../../api/cremalink.domain.device.html#cremalink.Device.get_properties">[docs]</a>
@@ -763,12 +855,18 @@
             <span class="k">return</span> <span class="n">APP_ID_HEX</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_app_id_refreshed_at</span> <span class="o">=</span> <span class="mf">0.0</span>
-        <span class="n">timeout</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">app_id_confirm_own_seconds</span>
-            <span class="k">if</span> <span class="n">value</span> <span class="o">==</span> <span class="n">own</span>
-            <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">app_id_confirm_seconds</span>
+        <span class="n">long_wait</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">value</span> <span class="o">==</span> <span class="s2">"0"</span>
+            <span class="ow">and</span> <span class="n">now</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">_app_id_long_wait_failed_at</span>
+            <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">app_id_refresh_min_seconds</span>
         <span class="p">)</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_register_and_confirm</span><span class="p">(</span><span class="n">timeout</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">value</span> <span class="o">==</span> <span class="n">own</span><span class="p">:</span>
+            <span class="n">timeout</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">app_id_confirm_own_seconds</span>
+        <span class="k">elif</span> <span class="n">long_wait</span><span class="p">:</span>
+            <span class="n">timeout</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">app_id_confirm_unregistered_seconds</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">timeout</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">app_id_confirm_seconds</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_register_and_confirm</span><span class="p">(</span><span class="n">timeout</span><span class="p">,</span> <span class="n">resend</span><span class="o">=</span><span class="n">long_wait</span><span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_app_id_refreshed_at</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_app_id_last_refresh_frame</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
             <span class="k">return</span> <span class="n">APP_ID_HEX</span>
 
@@ -780,6 +878,8 @@
             <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"app id registration renewed without machine echo"</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_app_id_refreshed_at</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_app_id_last_refresh_frame</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
             <span class="k">return</span> <span class="n">APP_ID_HEX</span>
+        <span class="k">if</span> <span class="n">long_wait</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_app_id_long_wait_failed_at</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">value</span> <span class="o">!=</span> <span class="s2">"0"</span><span class="p">:</span>
             <span class="k">try</span><span class="p">:</span>
                 <span class="n">foreign</span> <span class="o">=</span> <span class="n">signed_decimal_to_hex</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
@@ -793,7 +893,7 @@
         <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"app id registration not confirmed by the machine"</span><span class="p">)</span>
         <span class="k">return</span> <span class="kc">None</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_register_and_confirm</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_register_and_confirm</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">resend</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Register our app id and wait up to ``timeout`` s for the machine.</span>
 
 <span class="sd">        Confirmed once ``app_id`` shows our id and either it changed to our</span>
@@ -801,6 +901,8 @@
 <span class="sd">        registration (the machine answers a registration with a fresh</span>
 <span class="sd">        monitor frame within seconds). Transports without timestamps (LAN</span>
 <span class="sd">        returns bare values) can only confirm through the value change.</span>
+<span class="sd">        ``resend`` sends the registration once more at the first check after</span>
+<span class="sd">        half the time.</span>
 <span class="sd">        """</span>
         <span class="n">own</span> <span class="o">=</span> <span class="n">hex_to_signed_decimal</span><span class="p">(</span><span class="n">APP_ID_HEX</span><span class="p">)</span>
         <span class="n">monitor</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">resolve_property</span><span class="p">(</span><span class="s2">"monitor"</span><span class="p">,</span> <span class="s2">"monitor"</span><span class="p">)</span>
@@ -812,6 +914,14 @@
             <span class="n">remaining</span> <span class="o">=</span> <span class="n">deadline</span> <span class="o">-</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span>
             <span class="k">if</span> <span class="n">remaining</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_machine_reachable</span><span class="p">():</span>
                 <span class="k">return</span> <span class="kc">False</span>
+            <span class="k">if</span> <span class="n">resend</span> <span class="ow">and</span> <span class="n">remaining</span> <span class="o">&lt;=</span> <span class="n">timeout</span> <span class="o">/</span> <span class="mi">2</span><span class="p">:</span>
+                <span class="n">resend</span> <span class="o">=</span> <span class="kc">False</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_register_app_id</span><span class="p">(</span><span class="n">APP_ID_HEX</span><span class="p">)</span>
+                <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="ne">RuntimeError</span><span class="p">)</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
+                    <span class="c1"># The first one may still be confirmed: keep waiting,</span>
+                    <span class="c1"># unless the failure marked the machine unreachable.</span>
+                    <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"re-sending the registration failed: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
             <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">app_id_confirm_poll</span><span class="p">,</span> <span class="n">remaining</span><span class="p">))</span>
             <span class="n">value</span><span class="p">,</span> <span class="n">app_id_updated</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_app_id_property</span><span class="p">()</span>
             <span class="k">if</span> <span class="n">value</span> <span class="o">!=</span> <span class="n">own</span><span class="p">:</span>
@@ -1108,6 +1218,38 @@
         <span class="k">return</span> <span class="n">entry</span>
 
     <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_entry_received_at</span><span class="p">(</span><span class="n">entry</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Best-effort freshness timestamp of a ``get_property`` result.</span>
+
+<span class="sd">        The LAN server stamps per-name republishes with ``received_at``;</span>
+<span class="sd">        cloud properties carry ISO ``data_updated_at``. Both shapes may be</span>
+<span class="sd">        nested inside ``value``/``raw``/``property`` wrappers depending on</span>
+<span class="sd">        the transport, so unwrap like ``_entry_value`` does. ``None`` means</span>
+<span class="sd">        the transport cannot prove freshness.</span>
+<span class="sd">        """</span>
+        <span class="n">seen</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">while</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="n">seen</span> <span class="o">&lt;</span> <span class="mi">5</span><span class="p">:</span>
+            <span class="n">received</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"received_at"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">received</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">)):</span>
+                <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">received</span><span class="p">)</span>
+            <span class="n">stamp</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"data_updated_at"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">stamp</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="k">return</span> <span class="n">datetime</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">stamp</span><span class="p">)</span><span class="o">.</span><span class="n">timestamp</span><span class="p">()</span>
+                <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+                    <span class="k">pass</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"value"</span><span class="p">),</span> <span class="nb">dict</span><span class="p">):</span>
+                <span class="n">entry</span> <span class="o">=</span> <span class="n">entry</span><span class="p">[</span><span class="s2">"value"</span><span class="p">]</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"raw"</span><span class="p">),</span> <span class="nb">dict</span><span class="p">):</span>
+                <span class="n">entry</span> <span class="o">=</span> <span class="n">entry</span><span class="p">[</span><span class="s2">"raw"</span><span class="p">]</span>
+            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"property"</span><span class="p">),</span> <span class="nb">dict</span><span class="p">):</span>
+                <span class="n">entry</span> <span class="o">=</span> <span class="n">entry</span><span class="p">[</span><span class="s2">"property"</span><span class="p">]</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">break</span>
+            <span class="n">seen</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="k">return</span> <span class="kc">None</span>
+
+    <span class="nd">@staticmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_is_profile_names_datapoint</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""``a4f0`` profile-name blobs: ``dNNN_profiles_*`` (Soul) or</span>
 <span class="sd">        ``dNNN_profile_name*`` (striker/ECAM452)."""</span>
@@ -1289,6 +1431,30 @@
             <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span> <span class="o">+</span> <span class="n">width</span>
         <span class="k">return</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">out</span><span class="p">)</span> <span class="ow">or</span> <span class="kc">None</span>
 
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_recipe_blob_values</span><span class="p">(</span><span class="n">blob</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Filtered recipe TLV values of an ``a6f0`` blob, or ``None``."""</span>
+        <span class="n">recipe</span> <span class="o">=</span> <span class="n">Device</span><span class="o">.</span><span class="n">_brew_recipe_bytes</span><span class="p">(</span><span class="n">blob</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">recipe</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="n">ecam_catalog</span><span class="o">.</span><span class="n">parse_tlv</span><span class="p">(</span><span class="n">recipe</span><span class="p">)</span>
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_nonmanagement_recipe_values</span><span class="p">(</span>
+        <span class="n">values</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Adjustable/protocol values save confirmation may exact-match.</span>
+
+<span class="sd">        Tags 27/28 ride the wire but are machine-managed/normalized; the</span>
+<span class="sd">        live Soul save rewrote tag 27 while persisting coffee correctly</span>
+<span class="sd">        (protocol.md §14.13), so they never participate in equality.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="n">pid</span><span class="p">:</span> <span class="n">value</span>
+            <span class="k">for</span> <span class="n">pid</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">values</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">pid</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ecam_params</span><span class="o">.</span><span class="n">MANAGEMENT_PARAMS</span>
+        <span class="p">}</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_fetch_profile_recipe</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">profile_slot</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">beverage_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">datapoint</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
@@ -1359,6 +1525,436 @@
             <span class="c1"># Wait capped at the 3 s re-request cadence so a dropped</span>
             <span class="c1"># GET still gets retried inside the deadline.</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_wait_datapoint</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="mf">3.0</span><span class="p">,</span> <span class="n">deadline</span> <span class="o">-</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()))</span>
+
+<div class="viewcode-block" id="Device.savable_recipe_params">
+<a class="viewcode-back" href="../../../api/cremalink.domain.device.html#cremalink.Device.savable_recipe_params">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">savable_recipe_params</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">beverage_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Adjustable param ids :meth:`save_recipe` can persist for a drink.</span>
+
+<span class="sd">        A machine fact, empty when saving is unsupported. Save and reset</span>
+<span class="sd">        are only verified on the non-striker dialect over LAN (PrimaDonna</span>
+<span class="sd">        Soul, protocol.md §14.13). Striker machines (Eletta Explore) are</span>
+<span class="sd">        excluded: the app sends their cold drinks through a different</span>
+<span class="sd">        builder that leaves out the amounts (``Q``, DECODED.md), and</span>
+<span class="sd">        neither path was ever checked there. Whether a stored recipe is</span>
+<span class="sd">        an inversion recipe is only known from its values.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_property_requester</span><span class="p">()</span> <span class="ow">is</span> <span class="kc">None</span>
+            <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_profile</span><span class="p">()</span><span class="o">.</span><span class="n">key</span> <span class="o">!=</span> <span class="n">ecam_profiles_mod</span><span class="o">.</span><span class="n">NON_STRIKER</span><span class="o">.</span><span class="n">key</span>
+            <span class="ow">or</span> <span class="n">ecam_params</span><span class="o">.</span><span class="n">is_bean_beverage</span><span class="p">(</span><span class="n">beverage_id</span><span class="p">)</span>
+            <span class="ow">or</span> <span class="n">beverage_id</span> <span class="ow">in</span> <span class="n">ecam_catalog</span><span class="o">.</span><span class="n">CUSTOM_SLOT_IDS</span>
+        <span class="p">):</span>
+            <span class="k">return</span> <span class="p">()</span>
+        <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">ecam_params</span><span class="o">.</span><span class="n">PARAMS</span><span class="p">)</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_require_recipe_write_support</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Refuse recipe writes on a machine family they are unverified on."""</span>
+        <span class="n">profile</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_profile</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">profile</span><span class="o">.</span><span class="n">key</span> <span class="o">!=</span> <span class="n">ecam_profiles_mod</span><span class="o">.</span><span class="n">NON_STRIKER</span><span class="o">.</span><span class="n">key</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"saving and resetting recipes is not supported on "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">profile</span><span class="o">.</span><span class="n">key</span><span class="si">}</span><span class="s2"> machines"</span>
+            <span class="p">)</span>
+
+<div class="viewcode-block" id="Device.save_recipe">
+<a class="viewcode-back" href="../../../api/cremalink.domain.device.html#cremalink.Device.save_recipe">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">save_recipe</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">beverage_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+        <span class="n">profile_slot</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">overrides</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">params</span><span class="p">:</span> <span class="n">RecipeParams</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Persist effective recipe parameters into the selected profile.</span>
+
+<span class="sd">        This uses the app's normal ``0x83`` ``SAVE_BEVERAGE`` mode — action</span>
+<span class="sd">        byte ``DONTCARE=0``, tail ``(profile &lt;&lt; 2) | SAVE_BEVERAGE(1)`` —</span>
+<span class="sd">        with the same filtered TLV payload a transient brew would use</span>
+<span class="sd">        (protocol.md §14.13, research.md R1/R2/R18). ``overrides`` goes</span>
+<span class="sd">        through the same bounds/management-param validation as</span>
+<span class="sd">        :meth:`brew`; passing ``params`` reuses a prior</span>
+<span class="sd">        :meth:`recipe_params` result exactly as the brew path does.</span>
+
+<span class="sd">        Returns ``True`` only after the backing ``dNNN`` recipe blob has</span>
+<span class="sd">        republished and its non-management values match the sent effective</span>
+<span class="sd">        values. Tags 27/28 are excluded from that equality check because</span>
+<span class="sd">        the live Soul rewrote tag 27 machine-side while correctly</span>
+<span class="sd">        persisting coffee. A ``0x83`` ack is recorded when present but is</span>
+<span class="sd">        not sufficient confirmation; no matching fresh republish within</span>
+<span class="sd">        ``recipe_save_confirm_seconds`` returns ``False`` and invalidates</span>
+<span class="sd">        the session as degraded (§14.11). Inversion and BeanAdapt recipes</span>
+<span class="sd">        are rejected for v1: inversion command encoding overlaps the</span>
+<span class="sd">        profile low bit (§14.13), and BeanAdapt recipes live in</span>
+<span class="sd">        ``bs_recipe`` datapoints rather than this profile blob. The cloud</span>
+<span class="sd">        path is rejected as unresearched: v1 requires the LAN property</span>
+<span class="sd">        republish channel for confirmation. Unlike a transient brew, a</span>
+<span class="sd">        persistent save also fails closed when only descriptor defaults or</span>
+<span class="sd">        a static command-map recipe are available — writing those blind</span>
+<span class="sd">        could clobber the profile's machine-managed recipe fields.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_property_requester</span><span class="p">()</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ConnectionError</span><span class="p">(</span>
+                <span class="s2">"recipe saving requires the LAN property-republish channel; "</span>
+                <span class="s2">"the cloud save path is unresearched"</span>
+            <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_require_recipe_write_support</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">ecam_params</span><span class="o">.</span><span class="n">is_bean_beverage</span><span class="p">(</span><span class="n">beverage_id</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"bean-system recipe saving is not supported yet"</span><span class="p">)</span>
+        <span class="n">slot</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">current_profile</span> <span class="ow">or</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">profile_slot</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">profile_slot</span>
+        <span class="n">entry</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">brew_entry</span><span class="p">(</span><span class="n">beverage_id</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">params</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">params</span><span class="o">.</span><span class="n">source</span> <span class="o">!=</span> <span class="s2">"profile"</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"refusing to save descriptor-default parameters; read the "</span>
+                <span class="s2">"profile's stored recipe first"</span>
+            <span class="p">)</span>
+        <span class="n">values</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">values</span><span class="p">)</span> <span class="k">if</span> <span class="n">params</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="n">recipe</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">values</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># A persistent write must start from the machine's live recipe,</span>
+            <span class="c1"># never from the brew path's static command-map fallback.</span>
+            <span class="n">recipe</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fetch_brew_recipe</span><span class="p">(</span><span class="n">slot</span><span class="p">,</span> <span class="n">beverage_id</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">recipe</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ConnectionError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"no live profile-scoped recipe available for "</span>
+                    <span class="sa">f</span><span class="s2">"(profile=</span><span class="si">{</span><span class="n">slot</span><span class="si">}</span><span class="s2">, beverage=</span><span class="si">{</span><span class="n">beverage_id</span><span class="si">}</span><span class="s2">); refusing a "</span>
+                    <span class="s2">"blind save"</span>
+                <span class="p">)</span>
+        <span class="n">frame</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_brew_params_frame</span><span class="p">(</span>
+            <span class="n">beverage_id</span><span class="p">,</span>
+            <span class="nb">int</span><span class="p">(</span><span class="n">ecam_builder</span><span class="o">.</span><span class="n">BrewAction</span><span class="o">.</span><span class="n">DONTCARE</span><span class="p">),</span>
+            <span class="n">slot</span><span class="p">,</span>
+            <span class="nb">int</span><span class="p">(</span><span class="n">ecam_builder</span><span class="o">.</span><span class="n">BrewCommand</span><span class="o">.</span><span class="n">SAVE_BEVERAGE</span><span class="p">),</span>
+            <span class="n">recipe</span><span class="o">=</span><span class="n">recipe</span><span class="p">,</span>
+            <span class="n">values</span><span class="o">=</span><span class="n">values</span><span class="p">,</span>
+            <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">,</span>
+            <span class="n">overrides</span><span class="o">=</span><span class="n">overrides</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="c1"># The frame is the exact wire payload; parsing it back keeps the</span>
+        <span class="c1"># confirmation tied to what was sent rather than to pre-filter</span>
+        <span class="c1"># session state (frame layout: header 6 bytes, tail+CRC 3 bytes).</span>
+        <span class="n">wire_values</span> <span class="o">=</span> <span class="n">ecam_catalog</span><span class="o">.</span><span class="n">parse_tlv</span><span class="p">(</span><span class="n">frame</span><span class="p">[</span><span class="mi">6</span><span class="p">:</span><span class="o">-</span><span class="mi">3</span><span class="p">])</span> <span class="ow">or</span> <span class="p">{}</span>
+        <span class="k">if</span> <span class="n">wire_values</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ecam_params</span><span class="o">.</span><span class="n">TAG_INVERSION</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"inversion recipe saving is not supported until the "</span>
+                <span class="s2">"tail-bit encoding is resolved"</span>
+            <span class="p">)</span>
+        <span class="n">datapoint</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"recipe_datapoint"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">slot</span> <span class="o">==</span> <span class="nb">int</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"profile_slot"</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+            <span class="k">else</span> <span class="kc">None</span>
+        <span class="p">)</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_recipe_property_name</span><span class="p">(</span><span class="n">slot</span><span class="p">,</span> <span class="n">beverage_id</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">datapoint</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ConnectionError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"no profile-scoped recipe datapoint available for "</span>
+                <span class="sa">f</span><span class="s2">"(profile=</span><span class="si">{</span><span class="n">slot</span><span class="si">}</span><span class="s2">, beverage=</span><span class="si">{</span><span class="n">beverage_id</span><span class="si">}</span><span class="s2">); refusing an "</span>
+                <span class="s2">"unconfirmable save"</span>
+            <span class="p">)</span>
+
+        <span class="n">baseline_entry</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">baseline_values</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">baseline_received_at</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">baseline_entry</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">transport</span><span class="o">.</span><span class="n">get_property</span><span class="p">(</span><span class="n">datapoint</span><span class="p">)</span>
+        <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="ne">RuntimeError</span><span class="p">)</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
+                <span class="s2">"get_property(</span><span class="si">%s</span><span class="s2">) before recipe save failed: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">datapoint</span><span class="p">,</span> <span class="n">err</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">baseline_entry</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">baseline_raw</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_as_blob_bytes</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_entry_value</span><span class="p">(</span><span class="n">baseline_entry</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">baseline_raw</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">baseline_values</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_recipe_blob_values</span><span class="p">(</span><span class="n">baseline_raw</span><span class="p">)</span>
+            <span class="n">baseline_received_at</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_entry_received_at</span><span class="p">(</span><span class="n">baseline_entry</span><span class="p">)</span>
+
+        <span class="n">sent_at_wall</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_send_gated</span><span class="p">(</span><span class="n">frame</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_confirm_recipe_write</span><span class="p">(</span>
+            <span class="n">slot</span><span class="p">,</span>
+            <span class="n">beverage_id</span><span class="p">,</span>
+            <span class="n">datapoint</span><span class="p">,</span>
+            <span class="n">wire_values</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_nonmanagement_recipe_values</span><span class="p">(</span><span class="n">wire_values</span><span class="p">),</span>
+            <span class="n">baseline_entry</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="n">baseline_values</span><span class="p">,</span>
+            <span class="n">baseline_received_at</span><span class="p">,</span>
+            <span class="n">sent_at_wall</span><span class="p">,</span>
+            <span class="s2">"save"</span><span class="p">,</span>
+        <span class="p">)</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_confirm_recipe_write</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">profile_slot</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+        <span class="n">beverage_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+        <span class="n">datapoint</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">wire_values</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span>
+        <span class="n">expected_values</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span>
+        <span class="n">baseline_present</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
+        <span class="n">baseline_values</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">baseline_received_at</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">sent_at_wall</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+        <span class="n">operation</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">exact</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Confirm a recipe write from a freshly republished backing blob.</span>
+
+<span class="sd">        The ``0x83`` ack is optional on the Soul, so the property republish</span>
+<span class="sd">        is the primary evidence. A mismatched early republish is not final —</span>
+<span class="sd">        the pre-write ``0xA6`` trigger can still be draining behind the</span>
+<span class="sd">        frame — but only a fresh republish matching ``expected_values``</span>
+<span class="sd">        inside the bounded window confirms the write. ``exact=False``</span>
+<span class="sd">        checks the expected keys as a subset, which a delete/reset needs</span>
+<span class="sd">        because the machine may republish machine-managed extras too.</span>
+<span class="sd">        """</span>
+        <span class="n">request</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_property_requester</span><span class="p">()</span>
+        <span class="n">deadline</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">recipe_save_confirm_seconds</span>
+        <span class="n">acked</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="n">saw_fresh</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="n">management_logged</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">send_frame</span><span class="p">(</span>
+                <span class="n">ecam_builder</span><span class="o">.</span><span class="n">build_recipe_values</span><span class="p">(</span>
+                    <span class="n">profile_slot</span><span class="p">,</span> <span class="n">beverage_id</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_profile</span><span class="p">()</span>
+                <span class="p">)</span>
+            <span class="p">)</span>
+        <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="ne">RuntimeError</span><span class="p">)</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"post-</span><span class="si">%s</span><span class="s2"> recipe republish trigger failed: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">operation</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
+        <span class="n">last_request</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">request</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_machine_reachable</span><span class="p">():</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_upstream_call</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">datapoint</span><span class="p">)</span>
+            <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="ne">RuntimeError</span><span class="p">)</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"request_property(</span><span class="si">%s</span><span class="s2">) failed: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">datapoint</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
+
+        <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+            <span class="n">frame</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pop_response_frame</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">frame</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">ecam_answers</span><span class="o">.</span><span class="n">is_sync_timeout</span><span class="p">(</span><span class="n">frame</span><span class="p">):</span>
+                    <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"machine aborted the recipe </span><span class="si">%s</span><span class="s2"> (0xE1)"</span><span class="p">,</span> <span class="n">operation</span><span class="p">)</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_session</span><span class="p">()</span><span class="o">.</span><span class="n">invalidate</span><span class="p">()</span>
+                    <span class="k">return</span> <span class="kc">False</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="n">answer</span> <span class="o">=</span> <span class="n">ecam_answers</span><span class="o">.</span><span class="n">answer_id</span><span class="p">(</span><span class="n">frame</span><span class="p">)</span>
+                <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+                    <span class="n">answer</span> <span class="o">=</span> <span class="kc">None</span>
+                <span class="k">if</span> <span class="n">answer</span> <span class="o">==</span> <span class="n">ecam_builder</span><span class="o">.</span><span class="n">REQ_BREW</span><span class="p">:</span>
+                    <span class="k">try</span><span class="p">:</span>
+                        <span class="n">save_ok</span><span class="p">,</span> <span class="n">_prepare_ok</span> <span class="o">=</span> <span class="n">ecam_answers</span><span class="o">.</span><span class="n">parse_brew_ack</span><span class="p">(</span><span class="n">frame</span><span class="p">)</span>
+                    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+                        <span class="n">save_ok</span> <span class="o">=</span> <span class="kc">None</span>
+                    <span class="k">if</span> <span class="n">save_ok</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
+                        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"machine rejected the recipe </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">operation</span><span class="p">)</span>
+                        <span class="k">return</span> <span class="kc">False</span>
+                    <span class="k">if</span> <span class="n">save_ok</span><span class="p">:</span>
+                        <span class="n">acked</span> <span class="o">=</span> <span class="kc">True</span>
+
+            <span class="n">entry</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">entry</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">transport</span><span class="o">.</span><span class="n">get_property</span><span class="p">(</span><span class="n">datapoint</span><span class="p">)</span>
+            <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="ne">RuntimeError</span><span class="p">)</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
+                    <span class="s2">"get_property(</span><span class="si">%s</span><span class="s2">) during save confirmation failed: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
+                    <span class="n">datapoint</span><span class="p">,</span>
+                    <span class="n">err</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="k">if</span> <span class="n">entry</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">raw</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_as_blob_bytes</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_entry_value</span><span class="p">(</span><span class="n">entry</span><span class="p">))</span>
+                <span class="n">values</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_recipe_blob_values</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span> <span class="k">if</span> <span class="n">raw</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
+                <span class="k">if</span> <span class="n">values</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">received_at</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_entry_received_at</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="n">received_at</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="n">fresh</span> <span class="o">=</span> <span class="p">(</span>
+                            <span class="n">received_at</span> <span class="o">&gt;</span> <span class="n">baseline_received_at</span>
+                            <span class="k">if</span> <span class="n">baseline_received_at</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                            <span class="k">else</span> <span class="n">received_at</span> <span class="o">&gt;=</span> <span class="n">sent_at_wall</span>
+                        <span class="p">)</span>
+                    <span class="k">elif</span> <span class="ow">not</span> <span class="n">baseline_present</span><span class="p">:</span>
+                        <span class="c1"># Absent before the write and present after the</span>
+                        <span class="c1"># re-read request is itself fresh evidence.</span>
+                        <span class="n">fresh</span> <span class="o">=</span> <span class="kc">True</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="c1"># Transports without per-property timestamps can</span>
+                        <span class="c1"># still prove freshness through a content change.</span>
+                        <span class="n">fresh</span> <span class="o">=</span> <span class="n">values</span> <span class="o">!=</span> <span class="n">baseline_values</span>
+                    <span class="k">if</span> <span class="n">fresh</span><span class="p">:</span>
+                        <span class="n">saw_fresh</span> <span class="o">=</span> <span class="kc">True</span>
+                        <span class="k">if</span> <span class="ow">not</span> <span class="n">management_logged</span><span class="p">:</span>
+                            <span class="n">management_logged</span> <span class="o">=</span> <span class="kc">True</span>
+                            <span class="n">deltas</span> <span class="o">=</span> <span class="p">{</span>
+                                <span class="n">pid</span><span class="p">:</span> <span class="p">(</span><span class="n">wire_values</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">pid</span><span class="p">),</span> <span class="n">values</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">pid</span><span class="p">))</span>
+                                <span class="k">for</span> <span class="n">pid</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">ecam_params</span><span class="o">.</span><span class="n">MANAGEMENT_PARAMS</span><span class="p">)</span>
+                                <span class="k">if</span> <span class="n">wire_values</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">pid</span><span class="p">)</span> <span class="o">!=</span> <span class="n">values</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">pid</span><span class="p">)</span>
+                            <span class="p">}</span>
+                            <span class="k">if</span> <span class="n">deltas</span><span class="p">:</span>
+                                <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+                                    <span class="s2">"recipe </span><span class="si">%s</span><span class="s2"> management tags normalized by machine: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
+                                    <span class="n">operation</span><span class="p">,</span>
+                                    <span class="n">deltas</span><span class="p">,</span>
+                                <span class="p">)</span>
+                        <span class="k">if</span> <span class="p">(</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">_nonmanagement_recipe_values</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="o">==</span> <span class="n">expected_values</span>
+                            <span class="k">if</span> <span class="n">exact</span>
+                            <span class="k">else</span> <span class="nb">all</span><span class="p">(</span>
+                                <span class="n">values</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">pid</span><span class="p">)</span> <span class="o">==</span> <span class="n">wanted</span>
+                                <span class="k">for</span> <span class="n">pid</span><span class="p">,</span> <span class="n">wanted</span> <span class="ow">in</span> <span class="n">expected_values</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+                            <span class="p">)</span>
+                        <span class="p">):</span>
+                            <span class="k">return</span> <span class="kc">True</span>
+
+            <span class="n">now</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">now</span> <span class="o">&gt;=</span> <span class="n">deadline</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_machine_reachable</span><span class="p">():</span>
+                <span class="k">break</span>
+            <span class="k">if</span> <span class="n">request</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">now</span> <span class="o">-</span> <span class="n">last_request</span> <span class="o">&gt;=</span> <span class="mf">3.0</span><span class="p">:</span>
+                <span class="n">last_request</span> <span class="o">=</span> <span class="n">now</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">_upstream_call</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">datapoint</span><span class="p">)</span>
+                <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="ne">RuntimeError</span><span class="p">)</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
+                    <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"request_property(</span><span class="si">%s</span><span class="s2">) failed: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">datapoint</span><span class="p">,</span> <span class="n">err</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_wait_datapoint</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="mf">3.0</span><span class="p">,</span> <span class="n">deadline</span> <span class="o">-</span> <span class="n">now</span><span class="p">))</span>
+
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="s2">"recipe </span><span class="si">%s</span><span class="s2"> unconfirmed for beverage=</span><span class="si">%s</span><span class="s2"> profile=</span><span class="si">%s</span><span class="s2">: "</span>
+            <span class="s2">"ack_seen=</span><span class="si">%s</span><span class="s2"> fresh_republish=</span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
+            <span class="n">operation</span><span class="p">,</span>
+            <span class="n">beverage_id</span><span class="p">,</span>
+            <span class="n">profile_slot</span><span class="p">,</span>
+            <span class="n">acked</span><span class="p">,</span>
+            <span class="n">saw_fresh</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">saw_fresh</span><span class="p">:</span>
+            <span class="c1"># §14.11: no backing-property republish inside ~10 s means a</span>
+            <span class="c1"># degraded session, not a write that will eventually commit.</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_session</span><span class="p">()</span><span class="o">.</span><span class="n">invalidate</span><span class="p">()</span>
+        <span class="k">return</span> <span class="kc">False</span>
+
+<div class="viewcode-block" id="Device.reset_recipe">
+<a class="viewcode-back" href="../../../api/cremalink.domain.device.html#cremalink.Device.reset_recipe">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">reset_recipe</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">beverage_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+        <span class="n">profile_slot</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">params</span><span class="p">:</span> <span class="n">RecipeParams</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Reset a modified standard profile recipe to its machine default.</span>
+
+<span class="sd">        This sends the app's ``0x83`` ``DELETE_BEVERAGE`` mode — action</span>
+<span class="sd">        byte ``DONTCARE=0``, tail ``(profile &lt;&lt; 2) | DELETE_BEVERAGE(0)`` —</span>
+<span class="sd">        with the same filtered recipe TLV payload ``RecipeData`` carries</span>
+<span class="sd">        (protocol.md §14.13; DECODED ``DeLonghiWifiConnectService.x`` /</span>
+<span class="sd">        ``EcamServiceV2.c``). For standard profile recipes the app uses this</span>
+<span class="sd">        as the profile-recipe reset path; for custom slots it is a delete,</span>
+<span class="sd">        so custom beverage ids are rejected here.</span>
+
+<span class="sd">        Confirmation follows the republished ``dNNN`` recipe, not the</span>
+<span class="sd">        optional ack: every brew-included descriptor bound must republish</span>
+<span class="sd">        its descriptor default, including ``INDEX_LENGTH(27)`` below the</span>
+<span class="sd">        modified marker 4. Returns ``False`` without claiming success when</span>
+<span class="sd">        no fresh matching republish arrives. Live-verified on the Soul</span>
+<span class="sd">        (hot coffee, profile 1, 2026-12-26): it restores the factory</span>
+<span class="sd">        defaults, not the values stored before the modification. LAN-only</span>
+<span class="sd">        like :meth:`save_recipe`.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_property_requester</span><span class="p">()</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ConnectionError</span><span class="p">(</span>
+                <span class="s2">"recipe reset requires the LAN property-republish channel; "</span>
+                <span class="s2">"the cloud reset path is unresearched"</span>
+            <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_require_recipe_write_support</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">ecam_params</span><span class="o">.</span><span class="n">is_bean_beverage</span><span class="p">(</span><span class="n">beverage_id</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"bean-system recipe reset is not supported yet"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">beverage_id</span> <span class="ow">in</span> <span class="n">ecam_catalog</span><span class="o">.</span><span class="n">CUSTOM_SLOT_IDS</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"custom recipes are deleted, not reset; use a dedicated "</span>
+                <span class="s2">"delete API instead"</span>
+            <span class="p">)</span>
+        <span class="n">slot</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">current_profile</span> <span class="ow">or</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">profile_slot</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">profile_slot</span>
+        <span class="n">rp</span> <span class="o">=</span> <span class="n">params</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">recipe_params</span><span class="p">(</span><span class="n">beverage_id</span><span class="p">,</span> <span class="n">profile_slot</span><span class="o">=</span><span class="n">slot</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">rp</span><span class="o">.</span><span class="n">source</span> <span class="o">!=</span> <span class="s2">"profile"</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"refusing to reset from descriptor-default parameters; read "</span>
+                <span class="s2">"the profile's stored recipe first"</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">rp</span><span class="o">.</span><span class="n">beverage_id</span> <span class="o">!=</span> <span class="n">beverage_id</span> <span class="ow">or</span> <span class="n">rp</span><span class="o">.</span><span class="n">profile_slot</span> <span class="o">!=</span> <span class="n">slot</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"params do not match the selected profile recipe"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">rp</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ecam_params</span><span class="o">.</span><span class="n">TAG_INVERSION</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"inversion recipe reset is not supported until the "</span>
+                <span class="s2">"tail-bit encoding is resolved"</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">rp</span><span class="o">.</span><span class="n">index_length</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"cannot classify the profile recipe without INDEX_LENGTH"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">rp</span><span class="o">.</span><span class="n">index_length</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"only a modified standard recipe (INDEX_LENGTH == 4) can be reset"</span>
+            <span class="p">)</span>
+
+        <span class="n">entry</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">brew_entry</span><span class="p">(</span><span class="n">beverage_id</span><span class="p">)</span>
+        <span class="n">frame</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_brew_params_frame</span><span class="p">(</span>
+            <span class="n">beverage_id</span><span class="p">,</span>
+            <span class="nb">int</span><span class="p">(</span><span class="n">ecam_builder</span><span class="o">.</span><span class="n">BrewAction</span><span class="o">.</span><span class="n">DONTCARE</span><span class="p">),</span>
+            <span class="n">slot</span><span class="p">,</span>
+            <span class="nb">int</span><span class="p">(</span><span class="n">ecam_builder</span><span class="o">.</span><span class="n">BrewCommand</span><span class="o">.</span><span class="n">DELETE_BEVERAGE</span><span class="p">),</span>
+            <span class="n">recipe</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+            <span class="n">values</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">rp</span><span class="o">.</span><span class="n">values</span><span class="p">),</span>
+            <span class="n">params</span><span class="o">=</span><span class="n">rp</span><span class="p">,</span>
+            <span class="n">overrides</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">wire_values</span> <span class="o">=</span> <span class="n">ecam_catalog</span><span class="o">.</span><span class="n">parse_tlv</span><span class="p">(</span><span class="n">frame</span><span class="p">[</span><span class="mi">6</span><span class="p">:</span><span class="o">-</span><span class="mi">3</span><span class="p">])</span> <span class="ow">or</span> <span class="p">{}</span>
+        <span class="n">datapoint</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"recipe_datapoint"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">slot</span> <span class="o">==</span> <span class="nb">int</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"profile_slot"</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+            <span class="k">else</span> <span class="kc">None</span>
+        <span class="p">)</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_recipe_property_name</span><span class="p">(</span><span class="n">slot</span><span class="p">,</span> <span class="n">beverage_id</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">datapoint</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ConnectionError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"no profile-scoped recipe datapoint available for "</span>
+                <span class="sa">f</span><span class="s2">"(profile=</span><span class="si">{</span><span class="n">slot</span><span class="si">}</span><span class="s2">, beverage=</span><span class="si">{</span><span class="n">beverage_id</span><span class="si">}</span><span class="s2">); refusing an "</span>
+                <span class="s2">"unconfirmable reset"</span>
+            <span class="p">)</span>
+
+        <span class="n">expected_values</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="n">pid</span><span class="p">:</span> <span class="n">default</span>
+            <span class="k">for</span> <span class="n">pid</span><span class="p">,</span> <span class="p">(</span><span class="n">_low</span><span class="p">,</span> <span class="n">default</span><span class="p">,</span> <span class="n">_high</span><span class="p">)</span> <span class="ow">in</span> <span class="n">rp</span><span class="o">.</span><span class="n">bounds</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">pid</span> <span class="ow">in</span> <span class="n">wire_values</span> <span class="ow">and</span> <span class="n">ecam_builder</span><span class="o">.</span><span class="n">brew_param_included</span><span class="p">(</span><span class="n">pid</span><span class="p">)</span>
+        <span class="p">}</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">expected_values</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"no descriptor defaults available for recipe reset"</span><span class="p">)</span>
+
+        <span class="n">baseline_entry</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">baseline_values</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">baseline_received_at</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">baseline_entry</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">transport</span><span class="o">.</span><span class="n">get_property</span><span class="p">(</span><span class="n">datapoint</span><span class="p">)</span>
+        <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="ne">RuntimeError</span><span class="p">)</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
+                <span class="s2">"get_property(</span><span class="si">%s</span><span class="s2">) before recipe reset failed: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">datapoint</span><span class="p">,</span> <span class="n">err</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">baseline_entry</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">baseline_raw</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_as_blob_bytes</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_entry_value</span><span class="p">(</span><span class="n">baseline_entry</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">baseline_raw</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">baseline_values</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_recipe_blob_values</span><span class="p">(</span><span class="n">baseline_raw</span><span class="p">)</span>
+            <span class="n">baseline_received_at</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_entry_received_at</span><span class="p">(</span><span class="n">baseline_entry</span><span class="p">)</span>
+
+        <span class="n">sent_at_wall</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_send_gated</span><span class="p">(</span><span class="n">frame</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_confirm_recipe_write</span><span class="p">(</span>
+            <span class="n">slot</span><span class="p">,</span>
+            <span class="n">beverage_id</span><span class="p">,</span>
+            <span class="n">datapoint</span><span class="p">,</span>
+            <span class="n">wire_values</span><span class="p">,</span>
+            <span class="n">expected_values</span><span class="p">,</span>
+            <span class="n">baseline_entry</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="n">baseline_values</span><span class="p">,</span>
+            <span class="n">baseline_received_at</span><span class="p">,</span>
+            <span class="n">sent_at_wall</span><span class="p">,</span>
+            <span class="s2">"reset"</span><span class="p">,</span>
+            <span class="n">exact</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+        <span class="p">)</span></div>
+
 
     <span class="c1"># --- brew / power ---</span>
 <div class="viewcode-block" id="Device.brew">
@@ -1615,6 +2211,7 @@
         <span class="n">bean</span> <span class="o">=</span> <span class="n">ecam_params</span><span class="o">.</span><span class="n">is_bean_beverage</span><span class="p">(</span><span class="n">beverage_id</span><span class="p">)</span>
         <span class="n">bean_slot</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">selected_bean_slot</span><span class="p">()</span> <span class="k">if</span> <span class="n">bean</span> <span class="k">else</span> <span class="kc">None</span>
         <span class="n">values</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">source</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"profile"</span><span class="p">,</span> <span class="s2">"default"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"profile"</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">bean</span> <span class="ow">and</span> <span class="n">beverage</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">stored</span> <span class="o">=</span> <span class="n">beverage</span><span class="o">.</span><span class="n">profiles</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">slot</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">stored</span><span class="p">:</span>
@@ -1629,20 +2226,22 @@
                 <span class="n">values</span> <span class="o">=</span> <span class="n">ecam_catalog</span><span class="o">.</span><span class="n">parse_tlv</span><span class="p">(</span><span class="n">recipe</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">values</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"recipe"</span><span class="p">):</span>
             <span class="n">values</span> <span class="o">=</span> <span class="n">ecam_catalog</span><span class="o">.</span><span class="n">parse_tlv</span><span class="p">(</span><span class="nb">bytes</span><span class="o">.</span><span class="n">fromhex</span><span class="p">(</span><span class="n">entry</span><span class="p">[</span><span class="s2">"recipe"</span><span class="p">]))</span>
+            <span class="n">source</span> <span class="o">=</span> <span class="s2">"default"</span>  <span class="c1"># static capture, not machine-confirmed state</span>
             <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
                 <span class="s2">"recipe_params: beverage=</span><span class="si">%s</span><span class="s2"> values from command-map fallback"</span><span class="p">,</span>
                 <span class="n">beverage_id</span><span class="p">,</span>
             <span class="p">)</span>
         <span class="k">if</span> <span class="n">values</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
-                <span class="s2">"recipe_params: beverage=</span><span class="si">%s</span><span class="s2"> profile=</span><span class="si">%s</span><span class="s2"> values=</span><span class="si">%s</span><span class="s2"> source=profile "</span>
+                <span class="s2">"recipe_params: beverage=</span><span class="si">%s</span><span class="s2"> profile=</span><span class="si">%s</span><span class="s2"> values=</span><span class="si">%s</span><span class="s2"> source=</span><span class="si">%s</span><span class="s2"> "</span>
                 <span class="s2">"bounds=</span><span class="si">%d</span><span class="s2"> tags"</span><span class="p">,</span>
                 <span class="n">beverage_id</span><span class="p">,</span>
                 <span class="n">slot</span><span class="p">,</span>
                 <span class="n">values</span><span class="p">,</span>
+                <span class="n">source</span><span class="p">,</span>
                 <span class="nb">len</span><span class="p">(</span><span class="n">bounds</span><span class="p">),</span>
             <span class="p">)</span>
-            <span class="k">return</span> <span class="n">RecipeParams</span><span class="p">(</span><span class="n">slot</span><span class="p">,</span> <span class="n">beverage_id</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="s2">"profile"</span><span class="p">,</span> <span class="n">bounds</span><span class="p">,</span> <span class="n">bean_slot</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">RecipeParams</span><span class="p">(</span><span class="n">slot</span><span class="p">,</span> <span class="n">beverage_id</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">bounds</span><span class="p">,</span> <span class="n">bean_slot</span><span class="p">)</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
             <span class="s2">"recipe_params: beverage=</span><span class="si">%s</span><span class="s2"> profile=</span><span class="si">%s</span><span class="s2"> no stored values — "</span>
             <span class="s2">"using descriptor defaults (bounds=</span><span class="si">%d</span><span class="s2"> tags)"</span><span class="p">,</span>
@@ -1778,6 +2377,44 @@
         <span class="k">return</span> <span class="p">{}</span></div>
 
 
+<div class="viewcode-block" id="Device.is_mug_variant">
+<a class="viewcode-back" href="../../../api/cremalink.domain.device.html#cremalink.Device.is_mug_variant">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">is_mug_variant</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">beverage_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether ``beverage_id`` is the mug (to-go) size of another drink.</span>
+
+<span class="sd">        A catalog fact from the device map (``"mug_variant": true`` on the</span>
+<span class="sd">        command-map entry): the machine has a beverage id of its own for the</span>
+<span class="sd">        same drink brewed into a mug, e.g. 80-86, 100-107 and 140-142 on the</span>
+<span class="sd">        ECAM452. It says nothing about whether to show it; that choice is</span>
+<span class="sd">        left to the integration.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">brew_entry</span><span class="p">(</span><span class="n">beverage_id</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"mug_variant"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span></div>
+
+
+<div class="viewcode-block" id="Device.has_recipe">
+<a class="viewcode-back" href="../../../api/cremalink.domain.device.html#cremalink.Device.has_recipe">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">has_recipe</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">beverage_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether the machine publishes a profile recipe for ``beverage_id``.</span>
+
+<span class="sd">        A machine fact from the latest properties snapshot with profile</span>
+<span class="sd">        recipes (``seed_catalog_from_properties``), not a display rule:</span>
+
+<span class="sd">        - ``True``: that snapshot has a profile recipe datapoint for this</span>
+<span class="sd">          beverage id (any profile counts);</span>
+<span class="sd">        - ``False``: that snapshot has profile recipes, none for this id;</span>
+<span class="sd">        - ``None``: unknown, no snapshot with profile recipes yet.</span>
+
+<span class="sd">        The beverage id comes from the decoded ``0xA6`` payload, not from the</span>
+<span class="sd">        datapoint name (names carry slot indices on some models). The</span>
+<span class="sd">        drink-menu order is not used: it does not list every drink the</span>
+<span class="sd">        machine has a recipe for. Custom slots (230-235) can publish a zeroed</span>
+<span class="sd">        recipe while empty, so ``True`` does not mean a slot is programmed;</span>
+<span class="sd">        that is ``Beverage.defined`` in ``beverage_catalog``.</span>
+<span class="sd">        """</span>
+        <span class="n">ids</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_recipe_beverage_ids</span>
+        <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">ids</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">beverage_id</span> <span class="ow">in</span> <span class="n">ids</span></div>
+
+
 <div class="viewcode-block" id="Device.beverage_catalog">
 <a class="viewcode-back" href="../../../api/cremalink.domain.device.html#cremalink.Device.beverage_catalog">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">beverage_catalog</span><span class="p">(</span>
@@ -1883,8 +2520,11 @@
 <span class="w">        </span><span class="sd">"""Fetch the machine's usage statistics.</span>
 
 <span class="sd">        ``statistics_source == "native"`` maps page the ``0xA2`` table via</span>
-<span class="sd">        the response mailbox; ``"cloud_counters"`` maps resolve logical</span>
-<span class="sd">        counters against the transport's property snapshot.</span>
+<span class="sd">        the response mailbox and — on transports with property requests</span>
+<span class="sd">        — merge the datapoint-only counters (maintenance percentages and</span>
+<span class="sd">        levels, no ``0xA2`` twin) into ``report.cloud_counters``;</span>
+<span class="sd">        ``"cloud_counters"`` maps resolve logical counters against the</span>
+<span class="sd">        transport's property snapshot.</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">statistics_source</span> <span class="o">==</span> <span class="s2">"cloud_counters"</span><span class="p">:</span>
             <span class="n">updated_at</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
@@ -1898,10 +2538,27 @@
             <span class="k">return</span> <span class="n">report</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mailbox</span><span class="p">()</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span>
-                <span class="s2">"native 0xA2 statistics require a transport with "</span>
-                <span class="s2">"pop_response (LAN); this transport does not provide one"</span>
+            <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">transport</span><span class="p">,</span> <span class="s2">"get_properties"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span>
+                    <span class="s2">"native 0xA2 statistics require a transport with "</span>
+                    <span class="s2">"pop_response (LAN) or get_properties (cloud); this "</span>
+                    <span class="s2">"transport provides neither"</span>
+                <span class="p">)</span>
+            <span class="c1"># No LAN mailbox (cloud transport): the 0xA2 table is</span>
+            <span class="c1"># unreachable, but the cloud mirror carries the same</span>
+            <span class="c1"># datapoint counters — and since the machine publishes them</span>
+            <span class="c1"># only on its own cadence regardless of read path (weekly,</span>
+            <span class="c1"># verified 2026-12-07/09, cloud-properties.md), cloud values</span>
+            <span class="c1"># are exactly as fresh as LAN reads for this family.</span>
+            <span class="n">updated_at</span> <span class="o">=</span> <span class="p">{}</span>
+            <span class="n">props</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_properties_by_name</span><span class="p">(</span><span class="n">updated_at</span><span class="p">)</span>
+            <span class="n">report</span> <span class="o">=</span> <span class="n">ecam_statistics</span><span class="o">.</span><span class="n">interpret</span><span class="p">(</span>
+                <span class="p">[],</span> <span class="n">source</span><span class="o">=</span><span class="s2">"cloud_counters"</span><span class="p">,</span> <span class="n">complete</span><span class="o">=</span><span class="kc">True</span>
             <span class="p">)</span>
+            <span class="n">report</span><span class="o">.</span><span class="n">data_updated_at</span> <span class="o">=</span> <span class="n">ecam_statistics</span><span class="o">.</span><span class="n">newest_update</span><span class="p">(</span><span class="n">updated_at</span><span class="p">)</span>
+            <span class="n">report</span><span class="o">.</span><span class="n">cloud_counters</span> <span class="o">=</span> <span class="n">ecam_statistics</span><span class="o">.</span><span class="n">resolve_cloud_counters</span><span class="p">(</span><span class="n">props</span><span class="p">)</span>
+            <span class="n">report</span><span class="o">.</span><span class="n">breakdowns</span> <span class="o">=</span> <span class="n">ecam_statistics</span><span class="o">.</span><span class="n">resolve_cloud_breakdowns</span><span class="p">(</span><span class="n">props</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">report</span>
         <span class="n">entries</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="n">start</span><span class="p">,</span> <span class="n">count</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">10</span>
         <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
@@ -1923,10 +2580,53 @@
             <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">page</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">count</span><span class="p">:</span>
                 <span class="k">break</span>
             <span class="n">start</span> <span class="o">=</span> <span class="n">page</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span>
-        <span class="k">return</span> <span class="n">ecam_statistics</span><span class="o">.</span><span class="n">interpret</span><span class="p">(</span>
+        <span class="n">report</span> <span class="o">=</span> <span class="n">ecam_statistics</span><span class="o">.</span><span class="n">interpret</span><span class="p">(</span>
             <span class="nb">sorted</span><span class="p">(</span><span class="n">entries</span><span class="o">.</span><span class="n">items</span><span class="p">()),</span> <span class="n">source</span><span class="o">=</span><span class="s2">"native"</span><span class="p">,</span> <span class="n">complete</span><span class="o">=</span><span class="kc">True</span>
-        <span class="p">)</span></div>
+        <span class="p">)</span>
+        <span class="n">report</span><span class="o">.</span><span class="n">cloud_counters</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fetch_datapoint_counters</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">report</span></div>
 
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_fetch_datapoint_counters</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""LAN GETs for the logical counters without a native 0xA2 twin.</span>
+
+<span class="sd">        The maintenance percentages/levels exist only as datapoints —</span>
+<span class="sd">        they are not part of the ``0xA2`` table. Live-verified on an</span>
+<span class="sd">        awake PrimaDonna Soul 2026-12-07 (cloud-properties.md</span>
+<span class="sd">        "Maintenance percentages"): the per-name GETs answer real values;</span>
+<span class="sd">        in standby the MCU answers template zeros, so callers must skip</span>
+<span class="sd">        this fetch while the machine sleeps. An awake machine can answer</span>
+<span class="sd">        them too, which ``COUNTER_SENTINEL`` catches: the result is then</span>
+<span class="sd">        empty (unknown). Restricted to</span>
+<span class="sd">        ``DATAPOINT_ONLY_COUNTERS`` because every GET costs one</span>
+<span class="sd">        command-queue slot at one slot per machine poll (protocol.md</span>
+<span class="sd">        §14.12) — counters with an A2 twin come free with the paging.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_property_requester</span><span class="p">()</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">{}</span>
+        <span class="n">backings</span> <span class="o">=</span> <span class="n">ecam_statistics</span><span class="o">.</span><span class="n">datapoint_counter_backings</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">statistics_datapoints</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">backings</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">{}</span>
+        <span class="nb">sentinel</span> <span class="o">=</span> <span class="n">ecam_statistics</span><span class="o">.</span><span class="n">COUNTER_SENTINEL</span>
+        <span class="n">names</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">backings</span><span class="o">.</span><span class="n">values</span><span class="p">()))</span>
+        <span class="k">if</span> <span class="nb">sentinel</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">statistics_datapoints</span><span class="p">:</span>
+            <span class="n">names</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">sentinel</span><span class="p">)</span>
+        <span class="c1"># settle≈3.5 s/name covers the one-GET-per-poll drain (~1.3 s)</span>
+        <span class="c1"># plus monitor traffic interleaving the same queue. The wait is</span>
+        <span class="c1"># free — only the GET count costs the machine. Note: the lost</span>
+        <span class="c1"># counters of the 2026-12-07 live runs were NOT a budget problem</span>
+        <span class="c1"># but the server's zero-value drop (fixed in state.py</span>
+        <span class="c1"># handle_datapoint, see cloud-properties.md "Zero-valued</span>
+        <span class="c1"># republishes"); the generous budget stays because drain plus</span>
+        <span class="c1"># monitor interleaving is genuinely tight at ~1.3 s/GET.</span>
+        <span class="n">props</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_collect_named_properties</span><span class="p">(</span><span class="n">names</span><span class="p">,</span> <span class="n">settle</span><span class="o">=</span><span class="mf">3.5</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">ecam_statistics</span><span class="o">.</span><span class="n">parse_counter_value</span><span class="p">(</span><span class="n">props</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">sentinel</span><span class="p">))</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"maintenance datapoints answered template zeros; ignored"</span><span class="p">)</span>
+            <span class="k">return</span> <span class="p">{}</span>
+        <span class="n">resolved</span> <span class="o">=</span> <span class="n">ecam_statistics</span><span class="o">.</span><span class="n">resolve_cloud_counters</span><span class="p">(</span><span class="n">props</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">resolved</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">backings</span><span class="p">}</span>
 
     <span class="c1"># --- profiles ---</span>
 <div class="viewcode-block" id="Device.get_profiles">
@@ -2758,7 +3458,12 @@
                 <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">payload</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">2</span>
             <span class="p">):</span>
                 <span class="n">index</span><span class="o">.</span><span class="n">setdefault</span><span class="p">((</span><span class="n">payload</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">payload</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span> <span class="n">name</span><span class="p">)</span>
-                <span class="n">recipes</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"value"</span><span class="p">:</span> <span class="n">properties</span><span class="p">[</span><span class="n">name</span><span class="p">]}</span>
+                <span class="c1"># Re-encode the blob itself rather than properties[name]:</span>
+                <span class="c1"># inside a JSON bundle the iterated name is the composite</span>
+                <span class="c1"># "&lt;datapoint&gt;/&lt;key&gt;", which is not a key of the snapshot</span>
+                <span class="c1"># (a lookup there raised KeyError and killed the whole</span>
+                <span class="c1"># seed — cremalink-ha#19).</span>
+                <span class="n">recipes</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"value"</span><span class="p">:</span> <span class="n">b64encode</span><span class="p">(</span><span class="n">blob</span><span class="p">[</span><span class="s2">"frame"</span><span class="p">])</span><span class="o">.</span><span class="n">decode</span><span class="p">()}</span>
         <span class="k">if</span> <span class="n">custom_names</span><span class="p">:</span>
             <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fetch_lock</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_custom_names</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">custom_names</span><span class="p">)</span>
@@ -2772,6 +3477,7 @@
         <span class="p">}</span>
         <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fetch_lock</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_recipe_datapoints</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">index</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_recipe_beverage_ids</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span><span class="n">bev</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">bev</span> <span class="ow">in</span> <span class="n">index</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_seeded_beverages</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">extra</span><span class="p">)</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
             <span class="s2">"cloud catalogue seed: </span><span class="si">%d</span><span class="s2"> recipe datapoints indexed, extra beverages </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
@@ -2803,6 +3509,17 @@
 <span class="sd">        """</span>
         <span class="n">favorites</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_favorite_cache</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">profile_slot</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">current_profile</span> <span class="ow">or</span> <span class="mi">1</span><span class="p">)</span>
         <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">favorites</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">favorites</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Device.publishes_favorites">
+<a class="viewcode-back" href="../../../api/cremalink.domain.device.html#cremalink.Device.publishes_favorites">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">publishes_favorites</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether this machine keeps a favourites list of its own.</span>
+
+<span class="sd">        From the device map: the Eletta Explore has one datapoint per</span>
+<span class="sd">        profile (``dNNN_favorite_priority_&lt;p&gt;``), the PrimaDonna Soul none.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="nb">any</span><span class="p">(</span><span class="s2">"favorite_priority"</span> <span class="ow">in</span> <span class="n">name</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">catalog_datapoints</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="Device.recipe_priority_loaded">

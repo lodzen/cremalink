@@ -5,14 +5,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>cremalink.ecam.statistics &mdash; cremalink 0.0.0 documentation</title>
+  <title>cremalink.ecam.statistics &mdash; cremalink 0.1.dev1+gaafc1f256 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=7026087e"></script>
+      <script src="../../../_static/documentation_options.js?v=a1235fe3"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/theme.js"></script>
@@ -107,12 +107,14 @@
     <span class="s2">"CLOUD_COUNTER_CANDIDATES"</span><span class="p">,</span>
     <span class="s2">"CLOUD_COUNTER_PERCENTAGES"</span><span class="p">,</span>
     <span class="s2">"CLOUD_COUNTER_USED_UP"</span><span class="p">,</span>
+    <span class="s2">"DATAPOINT_ONLY_COUNTERS"</span><span class="p">,</span>
     <span class="s2">"MEASUREMENT_WATER_LITERS"</span><span class="p">,</span>
     <span class="s2">"STAT_LABELS"</span><span class="p">,</span>
     <span class="s2">"StatisticEntry"</span><span class="p">,</span>
     <span class="s2">"StatisticsReport"</span><span class="p">,</span>
     <span class="s2">"candidate_datapoint"</span><span class="p">,</span>
     <span class="s2">"counter_breakdown"</span><span class="p">,</span>
+    <span class="s2">"datapoint_counter_backings"</span><span class="p">,</span>
     <span class="s2">"decode_a2_page"</span><span class="p">,</span>
     <span class="s2">"interpret"</span><span class="p">,</span>
     <span class="s2">"parse_counter_value"</span><span class="p">,</span>
@@ -191,7 +193,9 @@
     <span class="c1">#: when the cloud last received a statistics datapoint from the machine</span>
     <span class="c1">#: (epoch); ``None`` where the transport has no per-datapoint times</span>
     <span class="n">data_updated_at</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="c1">#: logical cloud counters when source == "cloud_counters"</span>
+    <span class="c1">#: logical datapoint counters — full set when source is</span>
+    <span class="c1">#: "cloud_counters"; on native LAN fetches only the</span>
+    <span class="c1">#: ``DATAPOINT_ONLY_COUNTERS`` subset (no 0xA2 twin) is filled</span>
     <span class="n">cloud_counters</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
     <span class="c1">#: per-counter JSON breakdowns (Eletta aggregated counters)</span>
     <span class="n">breakdowns</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span></div>
@@ -316,6 +320,68 @@
 <span class="c1">#: (used or left) is up to the caller. The grounds container percentage is a</span>
 <span class="c1">#: fill level and not part of this set.</span>
 <span class="n">CLOUD_COUNTER_USED_UP</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"descale_percentage"</span><span class="p">,</span> <span class="s2">"filter_percentage"</span><span class="p">})</span>
+
+<span class="c1">#: Logical counters with no native ``0xA2`` twin. On LAN-capable native</span>
+<span class="c1">#: machines these are the only datapoint counters worth their queue cost</span>
+<span class="c1">#: — one property GET per machine poll, protocol.md §14.12 — because</span>
+<span class="c1">#: every other logical counter duplicates an A2 statistic the paging</span>
+<span class="c1">#: fetch already delivers (beverage counts, descales, water, filters).</span>
+<span class="c1">#: Live-verified 2026-12-07 on an awake PrimaDonna Soul: the backing</span>
+<span class="c1">#: per-name GETs answer real values matching the cloud mirror</span>
+<span class="c1">#: (cloud-properties.md "Maintenance percentages"). In standby the same</span>
+<span class="c1">#: GETs answer template zeros — callers must not fetch them while the</span>
+<span class="c1">#: machine sleeps.</span>
+<span class="c1">#: Trimmed 2026-12-07 to the display-verified maintenance levels plus</span>
+<span class="c1">#: the descale flag. Each backing costs one machine poll cycle per</span>
+<span class="c1">#: fetch (protocol.md §14.14 — no batching exists), and the dropped</span>
+<span class="c1">#: four were not trustworthy enough to show: ``grounds_counter``</span>
+<span class="c1">#: (d551) decreased week-over-week twice, so it is no lifetime counter</span>
+<span class="c1">#: and its reset rule is unknown; ``water_filter_quantity`` (d555)</span>
+<span class="c1">#: read a constant implausible 1 in every observation;</span>
+<span class="c1">#: ``water_hardness`` (d556) is a static configuration value, not a</span>
+<span class="c1">#: consumable, and never resolved over LAN. Cloud-counters maps are</span>
+<span class="c1">#: unaffected — they resolve whatever their datapoint cache already</span>
+<span class="c1">#: carries at zero machine cost.</span>
+<span class="n">DATAPOINT_ONLY_COUNTERS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="s2">"grounds_container_percentage"</span><span class="p">,</span>
+        <span class="s2">"descale_percentage"</span><span class="p">,</span>
+        <span class="s2">"filter_percentage"</span><span class="p">,</span>
+        <span class="s2">"descale_status"</span><span class="p">,</span>
+    <span class="p">}</span>
+<span class="p">)</span>
+
+
+<span class="c1">#: Grounds count, fetched along as a plausibility check: a used machine</span>
+<span class="c1">#: never reports 0 here. When it does, the whole family are template zeros</span>
+<span class="c1">#: (an awake Soul answered 0 for every one of them on 2026-12-26, after</span>
+<span class="c1">#: 1263 on 2026-12-07) and none of the levels may be trusted.</span>
+<span class="n">COUNTER_SENTINEL</span> <span class="o">=</span> <span class="s2">"d551_cnt_coffee_fondi"</span>
+
+
+<div class="viewcode-block" id="datapoint_counter_backings">
+<a class="viewcode-back" href="../../../api/cremalink.ecam.statistics.html#cremalink.ecam.datapoint_counter_backings">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">datapoint_counter_backings</span><span class="p">(</span>
+    <span class="n">statistics_datapoints</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""``{logical: datapoint_name}`` for the :data:`DATAPOINT_ONLY_COUNTERS`</span>
+<span class="sd">    a machine map backs.</span>
+
+<span class="sd">    First present candidate wins, same rule as</span>
+<span class="sd">    :func:`resolve_cloud_counters`. The result drives both the LAN fetch</span>
+<span class="sd">    (which names to GET) and entity creation (which logicals exist), so</span>
+<span class="sd">    the two never disagree.</span>
+<span class="sd">    """</span>
+    <span class="n">names</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">statistics_datapoints</span><span class="p">)</span>
+    <span class="n">out</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">logical</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">DATAPOINT_ONLY_COUNTERS</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">candidate</span> <span class="ow">in</span> <span class="n">CLOUD_COUNTER_CANDIDATES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">logical</span><span class="p">,</span> <span class="p">[]):</span>
+            <span class="n">name</span> <span class="o">=</span> <span class="n">candidate_datapoint</span><span class="p">(</span><span class="n">candidate</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
+                <span class="n">out</span><span class="p">[</span><span class="n">logical</span><span class="p">]</span> <span class="o">=</span> <span class="n">name</span>
+                <span class="k">break</span>
+    <span class="k">return</span> <span class="n">out</span></div>
+
 
 
 <div class="viewcode-block" id="candidate_datapoint">

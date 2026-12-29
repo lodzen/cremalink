@@ -6,14 +6,14 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>cremalink.ecam.answers module &mdash; cremalink 0.0.0 documentation</title>
+  <title>cremalink.ecam.answers module &mdash; cremalink 0.1.dev1+gaafc1f256 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=7026087e"></script>
+      <script src="../_static/documentation_options.js?v=a1235fe3"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/js/theme.js"></script>
@@ -206,10 +206,20 @@ ack, <code class="docutils literal notranslate"><span class="pre">0xE1</span></c
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="cremalink.ecam.answers.parse_brew_ack">
+<span class="sig-prename descclassname"><span class="pre">cremalink.ecam.answers.</span></span><span class="sig-name descname"><span class="pre">parse_brew_ack</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">frame</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytearray" title="(in Python v3.15)"><span class="pre">bytearray</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../_modules/cremalink/ecam/answers.html#parse_brew_ack"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#cremalink.ecam.answers.parse_brew_ack" title="Link to this definition"></a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">0x83</span></code> brew/save ack → <code class="docutils literal notranslate"><span class="pre">(save_ok,</span> <span class="pre">prepare_ok)</span></code>.</p>
+<p>Payload after the echoed id/flag is <code class="docutils literal notranslate"><span class="pre">&lt;save-status&gt;</span> <span class="pre">&lt;prepare-status&gt;</span></code>;
+zero means ok in each half (protocol.md §14.3/§14.13). A save-only
+frame can therefore carry <code class="docutils literal notranslate"><span class="pre">prepare=1</span></code> without being a failed save.</p>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="cremalink.ecam.answers.parse_simple_ack">
 <span class="sig-prename descclassname"><span class="pre">cremalink.ecam.answers.</span></span><span class="sig-name descname"><span class="pre">parse_simple_ack</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">frame</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><span class="pre">bytes</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytearray" title="(in Python v3.15)"><span class="pre">bytearray</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../_modules/cremalink/ecam/answers.html#parse_simple_ack"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#cremalink.ecam.answers.parse_simple_ack" title="Link to this definition"></a></dt>
-<dd><p>Generic <code class="docutils literal notranslate"><span class="pre">&lt;ok:1B&gt;</span></code> ack — used by <code class="docutils literal notranslate"><span class="pre">0x83</span></code>/<code class="docutils literal notranslate"><span class="pre">0xA5</span></code>/<code class="docutils literal notranslate"><span class="pre">0xAB</span></code>/<code class="docutils literal notranslate"><span class="pre">0xB9</span></code>/
-<code class="docutils literal notranslate"><span class="pre">0xBB</span></code>/<code class="docutils literal notranslate"><span class="pre">0xE2</span></code> answers. Returns <code class="docutils literal notranslate"><span class="pre">(answer_id,</span> <span class="pre">ok)</span></code>.</p>
+<dd><p>Generic <code class="docutils literal notranslate"><span class="pre">&lt;ok:1B&gt;</span></code> ack — used by <code class="docutils literal notranslate"><span class="pre">0xA5</span></code>/<code class="docutils literal notranslate"><span class="pre">0xAB</span></code>/<code class="docutils literal notranslate"><span class="pre">0xB9</span></code>/
+<code class="docutils literal notranslate"><span class="pre">0xBB</span></code>/<code class="docutils literal notranslate"><span class="pre">0xE2</span></code> answers. Returns <code class="docutils literal notranslate"><span class="pre">(answer_id,</span> <span class="pre">ok)</span></code>. <code class="docutils literal notranslate"><span class="pre">0x83</span></code> is
+different: use <a class="reference internal" href="#cremalink.ecam.answers.parse_brew_ack" title="cremalink.ecam.answers.parse_brew_ack"><code class="xref py py-func docutils literal notranslate"><span class="pre">parse_brew_ack()</span></code></a> for its save/prepare bytes.</p>
 </dd></dl>
 
 <dl class="py function">
