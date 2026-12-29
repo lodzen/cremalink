@@ -29,10 +29,14 @@ class WritableSetting:
     options: dict[int, str]  # raw index -> label
     capability: str  # device-map `capabilities` flag gating the HA select
     datapoint_hint: str = ""  # substring of the republished dNNN backing property
+    #: Levels a model offers unless its map's ``setting_levels`` says otherwise
+    #: (``None``: every option).
+    default_levels: int | None = None
 
 
-#: Verified option maps (auto-off labels from the machine display; water
-#: hardness stores a 0-based index, displayed level = raw+1).
+#: Option maps (auto-off labels from the machine display; water hardness
+#: stores a 0-based index, displayed level = raw+1; coffee temperature levels
+#: as the app names them, the first three checked on the machine).
 SETTING_OPTION_MAPS: dict[str, WritableSetting] = {
     "auto_off": WritableSetting(
         key="auto_off",
@@ -49,6 +53,19 @@ SETTING_OPTION_MAPS: dict[str, WritableSetting] = {
         options={0: "level_1", 1: "level_2", 2: "level_3", 3: "level_4"},
         capability="water_hardness_settings",
         datapoint_hint="water",
+    ),
+    # Param 0x003D (``d281``), gated by the map's ``globalTemperature`` flag.
+    # The app offers as many levels as param 194 reports: three on the
+    # Eletta Explore, four (with "max") on the Soul; the map's
+    # ``setting_levels`` carries that count per model. Maps without it get
+    # the three levels every model with the setting offers.
+    "temperature": WritableSetting(
+        key="temperature",
+        param_id=0x003D,
+        options={0: "low", 1: "medium", 2: "high", 3: "max"},
+        capability="globalTemperature",
+        datapoint_hint="_temp",
+        default_levels=3,
     ),
 }
 

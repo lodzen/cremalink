@@ -4,6 +4,26 @@
 
 Changes since 2.0.0.dev10:
 
+- **More patient app-id registration over the cloud:** when nobody is
+  registered (`app_id` is `0`), a registration has 25 s instead of 10 s to
+  be confirmed (`app_id_confirm_unregistered_seconds`) and is sent once
+  more in between, in case the first one got lost. At most once a minute
+  if the machine doesn't answer. All other waits are unchanged.
+- **`Device.keep_registration_alive()`:** keeps the app-id registration from
+  lapsing between commands (~300 s without a frame), so the next command
+  doesn't have to register first. Meant to be called regularly while the
+  machine is in use; sends nothing while another app holds the machine or
+  on machines without an app-id registration.
+- **`Device.has_recipe(beverage_id)`:** whether the machine publishes a
+  profile recipe for a drink, from the latest properties snapshot with
+  profile recipes (`seed_catalog_from_properties`): `True` for any profile,
+  `False` when that snapshot has none for it, `None` before such a
+  snapshot. The beverage id comes from the decoded recipe, not from the
+  datapoint name.
+- **`CLOUD_COUNTER_USED_UP`:** names the maintenance percentages that
+  count used upward (`descale_percentage`, `filter_percentage`: 0 after
+  the maintenance, 100 when due), so integrations don't have to know
+  that themselves. The grounds container stays a fill level.
 - **`firmware_info()` works on LAN:** the machine firmware
   (`software_version` datapoint) is not in the server's property store
   until the machine republishes it, so a miss now triggers one
@@ -26,6 +46,22 @@ Changes since 2.0.0.dev10:
   catalogue seed; `Device.favorite_beverages(profile)` returns the ids in the
   machine's favourite order (`None` when unknown, `[]` when the profile has
   none). ECAM452 lists the four datapoints. No extra machine request.
+- **Coffee temperature setting** (`temperature`, param `0x003D`, `d281`):
+  readable/writable like water hardness, levels low/medium/high/max, gated
+  by the map's `globalTemperature` flag. How many levels a machine offers
+  comes from the map's `setting_levels` (ECAM452: 3, ECAM610/612: 4, the
+  app's count from param 194; 3 when a map does not say);
+  `Device.setting_options(key)` returns the valid ones and `set_setting`
+  rejects the others.
+- **ECAM452 brews every drink with the machine's own recipe:** all drinks
+  now send the recipe-less short form already used for espresso, so the
+  machine uses the strength, size and amounts stored for the active
+  profile instead of values captured on another machine; `doppio_plus`
+  no longer starts with action 2 (stop). Adds tea, coffee pot, brew over
+  ice, the iced drinks (50-57) and the cold brew drinks (120-124). The
+  18 mug variants carry `"mug_variant": true` in the map;
+  `Device.is_mug_variant(beverage_id)` tells them apart, so an
+  integration can decide how to show them.
 
 Changes since 2.0.0.dev9:
 

@@ -30,6 +30,7 @@ from cremalink.ecam.answers import decode_a2_page
 __all__ = [
     "CLOUD_COUNTER_CANDIDATES",
     "CLOUD_COUNTER_PERCENTAGES",
+    "CLOUD_COUNTER_USED_UP",
     "MEASUREMENT_WATER_LITERS",
     "STAT_LABELS",
     "StatisticEntry",
@@ -220,6 +221,16 @@ CLOUD_COUNTER_CANDIDATES: dict[str, list[str]] = {
 CLOUD_COUNTER_PERCENTAGES = frozenset(
     {"grounds_container_percentage", "descale_percentage", "filter_percentage"}
 )
+
+#: Maintenance percentages that count *used* upward: 0 right after descaling
+#: or a filter change, 100 when it is due. Checked on an ECAM452: the
+#: machine's display counts both up with use and drops them to 0 after the
+#: maintenance, and ``d513_percentage_usage_fltr`` went from 100 to 0 when the
+#: "replace water filter" alarm cleared. Despite its name,
+#: ``d512_percentage_to_deca`` is the used part too. How to show them
+#: (used or left) is up to the caller. The grounds container percentage is a
+#: fill level and not part of this set.
+CLOUD_COUNTER_USED_UP = frozenset({"descale_percentage", "filter_percentage"})
 
 
 def candidate_datapoint(candidate: str) -> str:

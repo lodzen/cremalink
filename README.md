@@ -2,10 +2,10 @@
 
 **A high-performance Python library and local API server for monitoring and controlling IoT coffee machines.**
 
-[![PyPI version](https://img.shields.io/pypi/v/cremalink.svg?style=for-the-badge&color=blue)](https://pypi.org/project/cremalink/)
-[![Python Version](https://img.shields.io/pypi/pyversions/cremalink.svg?style=for-the-badge&color=FFE169&labelColor=3776AB)](https://pypi.org/project/cremalink/)
+[![PyPI version](https://img.shields.io/pypi/v/cremalink-lodzen.svg?style=for-the-badge&color=blue)](https://pypi.org/project/cremalink-lodzen/)
+[![Python Version](https://img.shields.io/pypi/pyversions/cremalink-lodzen.svg?style=for-the-badge&color=FFE169&labelColor=3776AB)](https://pypi.org/project/cremalink-lodzen/)
 [![License](https://img.shields.io/github/license/lodzen/cremalink?style=for-the-badge&color=success)](LICENSE)
-[![Downloads](https://img.shields.io/pypi/dm/cremalink.svg?style=for-the-badge&color=orange)](https://pypi.org/project/cremalink/)
+[![Downloads](https://img.shields.io/pypi/dm/cremalink-lodzen.svg?style=for-the-badge&color=orange)](https://pypi.org/project/cremalink-lodzen/)
 [![Source Code](https://img.shields.io/badge/Source-GitHub-black?style=for-the-badge&logo=github)](https://github.com/lodzen/cremalink)
 
 ---
@@ -28,7 +28,7 @@ Cremalink provides a unified interface to interact with smart coffee machines vi
 Install the package via `pip` (Cremalink requires **Python 3.13+**):
 
 ```bash
-pip install cremalink
+pip install cremalink-lodzen
 
 ```
 
@@ -37,8 +37,8 @@ pip install cremalink
 To include tools for development or testing:
 
 ```bash
-pip install "cremalink[dev]"   # For notebooks and kernel support
-pip install "cremalink[test]"  # For running pytest suites
+pip install "cremalink-lodzen[dev]"   # For notebooks and kernel support
+pip install "cremalink-lodzen[test]"  # For running pytest suites
 
 ```
 
@@ -131,6 +131,9 @@ This project stands on the shoulders of giants. The reverse engineering and impl
 * **[DlghIoT](https://framagit.org/mattgk/dlghiot)**
 * **[home_assistant_delonghi_primadonna](https://github.com/Arbuzov/home_assistant_delonghi_primadonna)**
 * **[longshot](https://github.com/mmastrac/longshot)**
+
+### Contributors
+* **[KindOfNerdy](https://github.com/KindOfNerdy)** – Eletta Explore (ECAM452) cloud support: settings, profiles, recipe catalogue, counters and maintenance values, app-id registration
 
 *Is a project missing or do you have suggestions for improvement? Feel free to open a PR or an issue!*
 

@@ -44,11 +44,15 @@ __all__ = [
     "log_event",
 ]
 
-try:
-    __name__ = "cremalink"
-    # Retrieve the package version from installed metadata.
-    __version__ = version(__name__)
-except PackageNotFoundError:
-    # If the package is not installed (e.g., running from source),
-    # fall back to a default version.
-    __version__ = "0.0.0"
+
+def _package_version() -> str:
+    try:
+        # Retrieve the package version from installed metadata.
+        return version("cremalink-lodzen")
+    except PackageNotFoundError:
+        # If the package is not installed (e.g., running from source),
+        # fall back to a default version.
+        return "0.0.0"
+
+
+__version__ = _package_version()
