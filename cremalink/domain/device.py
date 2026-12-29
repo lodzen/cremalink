@@ -1655,9 +1655,9 @@ class Device:
             )
         if rp.index_length is None:
             raise ValueError("cannot classify the profile recipe without INDEX_LENGTH")
-        if rp.index_length < 4:
+        if rp.index_length != 4:
             raise ValueError(
-                "only a modified standard recipe (INDEX_LENGTH >= 4) can be reset"
+                "only a modified standard recipe (INDEX_LENGTH == 4) can be reset"
             )
 
         entry = self.brew_entry(beverage_id)

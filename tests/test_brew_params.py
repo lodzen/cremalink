@@ -708,6 +708,17 @@ def test_reset_recipe_standard_recipe_rejected_before_write():
     assert not [f for f, _ in device.transport.sent if trim_frame(f)[2] == 0x83]
 
 
+def test_reset_recipe_no_size_recipe_rejected_before_write():
+    # To-go recipes can carry INDEX_LENGTH=255 ("no size"). The app's
+    # modified-standard predicate is exactly 4, not any value above it
+    # (protocol.md §14.13), so 255 must not arm the DELETE write either.
+    no_size_tlv = bytes([1, 0, 40, 27, 255, 2, 4, 4, 0])
+    device = _save_device(updated_tlv=None)
+    with pytest.raises(ValueError, match="modified standard recipe"):
+        device.reset_recipe(1, params=_save_params(no_size_tlv))
+    assert not [f for f, _ in device.transport.sent if trim_frame(f)[2] == 0x83]
+
+
 def test_reset_recipe_unclassified_recipe_rejected_before_write():
     tlv_without_index = bytes([1, 0, 45, 2, 4, 4, 0])
     device = _save_device(updated_tlv=None)

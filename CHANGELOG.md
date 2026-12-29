@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.0.dev19
+
+- **Modified standard recipe means exactly `INDEX_LENGTH == 4`:** values
+  above 4, including `255` as the to-go recipes' "no size" value, no
+  longer qualify for `Device.reset_recipe()`. This matches Coffee Link's
+  equality predicate and avoids arming the guarded `DELETE_BEVERAGE` path
+  for recipes the app does not classify as modified standard recipes
+  (cremalink-ha#21).
+
 ## 2.0.0.dev18
 
 - **Cloud catalogue seed no longer crashes on bundled recipe blobs:**
