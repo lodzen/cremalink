@@ -9,6 +9,17 @@
   for recipes the app does not classify as modified standard recipes
   (cremalink-ha#21).
 
+- **More patient app-id registration over the cloud:** when nobody is
+  registered (`app_id` is `0`), a registration has 25 s instead of 10 s to
+  be confirmed (`app_id_confirm_unregistered_seconds`) and is sent once
+  more in between, in case the first one got lost. At most once a minute
+  if the machine doesn't answer. All other waits are unchanged.
+- **`Device.keep_registration_alive()`:** keeps the app-id registration from
+  lapsing between commands (~300 s without a frame), so the next command
+  doesn't have to register first. Meant to be called regularly while the
+  machine is in use; sends nothing while another app holds the machine or
+  on machines without an app-id registration.
+
 ## 2.0.0.dev18
 
 - **Cloud catalogue seed no longer crashes on bundled recipe blobs:**
