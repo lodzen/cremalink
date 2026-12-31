@@ -141,3 +141,14 @@ def test_detection_never_returns_id_outside_known_device_maps(monkeypatch):
     )
 
     assert result is None
+
+
+def test_eletta_explore_oem_id_resolves_to_the_packaged_map():
+    """Against the real tables and packaged maps, nothing patched."""
+    result = detect_model_id(
+        raw_serial=None,
+        cloud_metadata={"model": "DL-striker-cb"},
+        oem_model="DL-striker-cb",
+    )
+
+    assert result == "ECAM452"
