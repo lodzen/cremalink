@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Eletta Explore is detected automatically:** `detect_model_id()` maps the
+  OEM id `DL-striker-cb` to the `ECAM452` device map (cremalink-ha#19).
+
 ## 2.0.0
 
 First stable release of the 2.0 series. It includes all changes from the

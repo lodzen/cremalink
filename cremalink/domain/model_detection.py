@@ -48,9 +48,13 @@ SKU_TO_DEVICE_MAP: dict[str, str] = {
 # maps to `ECAM612`; "DL-millcore" is the later-firmware variant of the same
 # physical machine confirmed on the owner's own hardware and maps to the
 # dedicated `ECAM610` device map being reverse-engineered for this feature.
+# "DL-striker-cb" is the Eletta Explore, confirmed on an ECAM452 and reported
+# for the ECAM450.65 by other projects. The ECAM450 has no map of its own, so
+# it gets the closest one, which its owners pick by hand today.
 OEM_TO_DEVICE_MAP: dict[str, str] = {
     "DL-pd-soul": "ECAM612",
     "DL-millcore": "ECAM610",
+    "DL-striker-cb": "ECAM452",
 }
 
 _PLAINTEXT_MODEL_RE = re.compile(r"ECAM\d+", re.IGNORECASE)
