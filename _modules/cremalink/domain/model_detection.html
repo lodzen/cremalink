@@ -5,14 +5,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>cremalink.domain.model_detection &mdash; cremalink 0.1.dev1+gaafc1f256 documentation</title>
+  <title>cremalink.domain.model_detection &mdash; cremalink 0.1.dev1+gc4da832cb documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=a1235fe3"></script>
+      <script src="../../../_static/documentation_options.js?v=65376504"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/theme.js"></script>
@@ -124,9 +124,13 @@
 <span class="c1"># maps to `ECAM612`; "DL-millcore" is the later-firmware variant of the same</span>
 <span class="c1"># physical machine confirmed on the owner's own hardware and maps to the</span>
 <span class="c1"># dedicated `ECAM610` device map being reverse-engineered for this feature.</span>
+<span class="c1"># "DL-striker-cb" is the Eletta Explore, confirmed on an ECAM452 and reported</span>
+<span class="c1"># for the ECAM450.65 by other projects. The ECAM450 has no map of its own, so</span>
+<span class="c1"># it gets the closest one, which its owners pick by hand today.</span>
 <span class="n">OEM_TO_DEVICE_MAP</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
     <span class="s2">"DL-pd-soul"</span><span class="p">:</span> <span class="s2">"ECAM612"</span><span class="p">,</span>
     <span class="s2">"DL-millcore"</span><span class="p">:</span> <span class="s2">"ECAM610"</span><span class="p">,</span>
+    <span class="s2">"DL-striker-cb"</span><span class="p">:</span> <span class="s2">"ECAM452"</span><span class="p">,</span>
 <span class="p">}</span>
 
 <span class="n">_PLAINTEXT_MODEL_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"ECAM\d+"</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">)</span>

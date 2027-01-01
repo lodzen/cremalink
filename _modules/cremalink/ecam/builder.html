@@ -5,14 +5,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>cremalink.ecam.builder &mdash; cremalink 0.1.dev1+gaafc1f256 documentation</title>
+  <title>cremalink.ecam.builder &mdash; cremalink 0.1.dev1+gc4da832cb documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=a1235fe3"></script>
+      <script src="../../../_static/documentation_options.js?v=65376504"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/theme.js"></script>
@@ -630,9 +630,9 @@
 <span class="sd">    ``selectBeanSystem`` / ``getPacketForSelectBean``, DECODED.md).</span>
 
 <span class="sd">    This is a *gated write*: the session must be announced first</span>
-<span class="sd">    (protocol.md §14.5). The frame sits on §13's *untested* list —</span>
-<span class="sd">    structured after the verified ``0xA9`` path, ack semantics</span>
-<span class="sd">    ``ok=(b5==0)`` per the DECODED ``0xB9``→``h.m`` dispatch.</span>
+<span class="sd">    (protocol.md §14.5). BeanAdapt selection was live-verified on the</span>
+<span class="sd">    Soul (protocol.md §11, 2027-01-01); ack semantics are</span>
+<span class="sd">    ``ok=(frame byte 5 == 0)`` per the DECODED ``0xB9``→``h.m`` dispatch.</span>
 <span class="sd">    """</span>
     <span class="n">_require_profile</span><span class="p">(</span><span class="n">profile</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="mi">1</span> <span class="o">&lt;=</span> <span class="n">slot</span> <span class="o">&lt;=</span> <span class="mh">0xFF</span><span class="p">:</span>

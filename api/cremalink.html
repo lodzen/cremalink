@@ -6,14 +6,14 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>cremalink package &mdash; cremalink 0.1.dev1+gaafc1f256 documentation</title>
+  <title>cremalink package &mdash; cremalink 0.1.dev1+gc4da832cb documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=a1235fe3"></script>
+      <script src="../_static/documentation_options.js?v=65376504"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/js/theme.js"></script>
@@ -1294,10 +1294,9 @@ descriptors seeded (0 → the caller keeps the lazy LAN path).</p>
 <dt class="sig sig-object py" id="cremalink.Device.select_bean_system">
 <span class="sig-name descname"><span class="pre">select_bean_system</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">slot</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span></span><a class="reference internal" href="../_modules/cremalink/domain/device.html#Device.select_bean_system"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#cremalink.Device.select_bean_system" title="Link to this definition"></a></dt>
 <dd><p>Switch the BeanAdapt bean system (session-gated <code class="docutils literal notranslate"><span class="pre">0xB9</span></code>).</p>
-<p><code class="docutils literal notranslate"><span class="pre">0xB9</span></code> is on protocol.md §13’s <em>untested</em> write list — it goes
-through the same gated path as the verified <code class="docutils literal notranslate"><span class="pre">0xA9</span></code> profile
-select: <code class="docutils literal notranslate"><span class="pre">device_connected</span></code> announce (<code class="docutils literal notranslate"><span class="pre">_send_gated</span></code>) →
-<code class="docutils literal notranslate"><span class="pre">0D</span> <span class="pre">06</span> <span class="pre">B9</span> <span class="pre">F0</span> <span class="pre">&lt;slot&gt;</span></code> → optional <code class="docutils literal notranslate"><span class="pre">&lt;ok&gt;</span></code> ack
+<p>Live-verified on a PrimaDonna Soul ECAM610 (protocol.md §11,
+2027-01-01): <code class="docutils literal notranslate"><span class="pre">device_connected</span></code> announce (<code class="docutils literal notranslate"><span class="pre">_send_gated</span></code>) →
+<code class="docutils literal notranslate"><span class="pre">0D</span> <span class="pre">06</span> <span class="pre">B9</span> <span class="pre">F0</span> <span class="pre">&lt;slot&gt;</span></code> → optional <code class="docutils literal notranslate"><span class="pre">&lt;slot&gt;</span> <span class="pre">&lt;ok&gt;</span></code> ack
 (<code class="docutils literal notranslate"><span class="pre">h.m(ok=(b5==0))</span></code>, DECODED dispatcher). Like <code class="docutils literal notranslate"><span class="pre">0xA9</span></code> on
 non-striker the app has no read-back for the select — a
 nack-free send counts as applied; an explicit nack returns
@@ -2169,6 +2168,7 @@ directory if they are not directly accessible on the filesystem.</p>
 <li class="toctree-l2"><a class="reference internal" href="cremalink.ecam.html#cremalink.ecam.interpret"><code class="docutils literal notranslate"><span class="pre">interpret()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="cremalink.ecam.html#cremalink.ecam.is_sync_timeout"><code class="docutils literal notranslate"><span class="pre">is_sync_timeout()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="cremalink.ecam.html#cremalink.ecam.parse_a9_ack"><code class="docutils literal notranslate"><span class="pre">parse_a9_ack()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="cremalink.ecam.html#cremalink.ecam.parse_b9_ack"><code class="docutils literal notranslate"><span class="pre">parse_b9_ack()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="cremalink.ecam.html#cremalink.ecam.parse_counter_value"><code class="docutils literal notranslate"><span class="pre">parse_counter_value()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="cremalink.ecam.html#cremalink.ecam.parse_profile_names"><code class="docutils literal notranslate"><span class="pre">parse_profile_names()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="cremalink.ecam.html#cremalink.ecam.parse_settings"><code class="docutils literal notranslate"><span class="pre">parse_settings()</span></code></a></li>
@@ -2189,6 +2189,7 @@ directory if they are not directly accessible on the filesystem.</p>
 <li class="toctree-l4"><a class="reference internal" href="cremalink.ecam.answers.html#cremalink.ecam.answers.decode_a2_page"><code class="docutils literal notranslate"><span class="pre">decode_a2_page()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="cremalink.ecam.answers.html#cremalink.ecam.answers.is_sync_timeout"><code class="docutils literal notranslate"><span class="pre">is_sync_timeout()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="cremalink.ecam.answers.html#cremalink.ecam.answers.parse_a9_ack"><code class="docutils literal notranslate"><span class="pre">parse_a9_ack()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="cremalink.ecam.answers.html#cremalink.ecam.answers.parse_b9_ack"><code class="docutils literal notranslate"><span class="pre">parse_b9_ack()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="cremalink.ecam.answers.html#cremalink.ecam.answers.parse_brew_ack"><code class="docutils literal notranslate"><span class="pre">parse_brew_ack()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="cremalink.ecam.answers.html#cremalink.ecam.answers.parse_simple_ack"><code class="docutils literal notranslate"><span class="pre">parse_simple_ack()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="cremalink.ecam.answers.html#cremalink.ecam.answers.parse_write_ack"><code class="docutils literal notranslate"><span class="pre">parse_write_ack()</span></code></a></li>

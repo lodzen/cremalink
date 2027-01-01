@@ -5,14 +5,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>cremalink.domain.device &mdash; cremalink 0.1.dev1+gaafc1f256 documentation</title>
+  <title>cremalink.domain.device &mdash; cremalink 0.1.dev1+gc4da832cb documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=a1235fe3"></script>
+      <script src="../../../_static/documentation_options.js?v=65376504"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/theme.js"></script>
@@ -2339,10 +2339,9 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">select_bean_system</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">slot</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Switch the BeanAdapt bean system (session-gated ``0xB9``).</span>
 
-<span class="sd">        ``0xB9`` is on protocol.md §13's *untested* write list — it goes</span>
-<span class="sd">        through the same gated path as the verified ``0xA9`` profile</span>
-<span class="sd">        select: ``device_connected`` announce (``_send_gated``) →</span>
-<span class="sd">        ``0D 06 B9 F0 &lt;slot&gt;`` → optional ``&lt;ok&gt;`` ack</span>
+<span class="sd">        Live-verified on a PrimaDonna Soul ECAM610 (protocol.md §11,</span>
+<span class="sd">        2027-01-01): ``device_connected`` announce (``_send_gated``) →</span>
+<span class="sd">        ``0D 06 B9 F0 &lt;slot&gt;`` → optional ``&lt;slot&gt; &lt;ok&gt;`` ack</span>
 <span class="sd">        (``h.m(ok=(b5==0))``, DECODED dispatcher). Like ``0xA9`` on</span>
 <span class="sd">        non-striker the app has no read-back for the select — a</span>
 <span class="sd">        nack-free send counts as applied; an explicit nack returns</span>
@@ -2361,7 +2360,7 @@
         <span class="k">if</span> <span class="n">frame</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">True</span>  <span class="c1"># no ack — fire-and-forget, same as 0xA9</span>
         <span class="k">try</span><span class="p">:</span>
-            <span class="n">_</span><span class="p">,</span> <span class="n">ok</span> <span class="o">=</span> <span class="n">ecam_answers</span><span class="o">.</span><span class="n">parse_simple_ack</span><span class="p">(</span><span class="n">frame</span><span class="p">)</span>
+            <span class="n">_acked_slot</span><span class="p">,</span> <span class="n">ok</span> <span class="o">=</span> <span class="n">ecam_answers</span><span class="o">.</span><span class="n">parse_b9_ack</span><span class="p">(</span><span class="n">frame</span><span class="p">)</span>
         <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">True</span>
         <span class="k">return</span> <span class="n">ok</span></div>
