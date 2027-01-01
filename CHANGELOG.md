@@ -8,6 +8,14 @@
   as an error (protocol.md §11, 2027-01-01).
 - **Eletta Explore is detected automatically:** `detect_model_id()` maps the
   OEM id `DL-striker-cb` to the `ECAM452` device map (cremalink-ha#19).
+- **Drink phase from the monitor:** `MonitorView.drink_phase` says what the
+  machine does while a drink is made (`grinding`, `heating_water`,
+  `pre_infusion`, `preparing`, `dispensing`, `dispensing_milk`, `hot_water`,
+  `steam`, `finished`). Coffee keeps the status `ready` while it runs; the
+  action byte tells the step. What the actions mean is set per model in the
+  device map (`monitor_profile.drink_phases`): for the Eletta Explore
+  (ECAM452), and for hot coffee on the PrimaDonna Soul (ECAM610). `None` on
+  other models, when no drink is made or when the step is not known.
 
 ## 2.0.0
 

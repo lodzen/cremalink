@@ -9,6 +9,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, Optional
 
+from cremalink.ecam.phase import PhaseTable, phase_table
+
 # A set of valid source fields within the MonitorFrame.
 VALID_SOURCES = {"alarms", "switches", "status", "action", "progress", "accessory"}
 
@@ -92,6 +94,9 @@ class MonitorProfile:
     flags: Dict[str, FlagDefinition] = field(default_factory=dict)
     enums: Dict[str, Dict[int, str]] = field(default_factory=dict)
     predicates: Dict[str, PredicateDefinition] = field(default_factory=dict)
+    #: What the model does per status and action while it makes a drink; empty
+    #: for a model whose action values are not known.
+    drink_phases: PhaseTable = field(default_factory=dict)
 
     @classmethod
     def from_dict(cls, data: dict | None) -> "MonitorProfile":
@@ -137,7 +142,12 @@ class MonitorProfile:
             for name, mapping in (data.get("enums", {}) or {}).items()
         }
 
-        return cls(flags=flags, enums=enums, predicates=predicates)
+        return cls(
+            flags=flags,
+            enums=enums,
+            predicates=predicates,
+            drink_phases=phase_table(data.get("drink_phases")),
+        )
 
     def available_fields(self) -> list[str]:
         """Returns a sorted list of all defined flag and predicate names."""
@@ -152,6 +162,7 @@ class MonitorProfile:
                 name: list(mapping.keys()) for name, mapping in self.enums.items()
             },
             "predicates": list(self.predicates.keys()),
+            "drink_phases": list(self.drink_phases.keys()),
         }
 
 
