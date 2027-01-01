@@ -82,10 +82,26 @@ def parse_a9_ack(frame: bytes | bytearray) -> tuple[int, bool]:
     return content[2], content[3] == 0
 
 
+def parse_b9_ack(frame: bytes | bytearray) -> tuple[int, bool]:
+    """``0xB9`` bean-select ack → ``(slot, ok)`` — ``<slot> <ok=00>``.
+
+    Live-verified on a PrimaDonna Soul ECAM610 (protocol.md §11,
+    2027-01-01): the first body byte echoes the selected slot and the
+    second body byte is the APK's success byte at frame byte 5.
+    """
+    content = _payload(bytes(frame))
+    if content[0] != 0xB9:
+        raise ValueError(f"not a bean-select ack: answer id 0x{content[0]:02x}")
+    if len(content) < 4:
+        raise ValueError("truncated bean-select ack")
+    return content[2], content[3] == 0
+
+
 def parse_simple_ack(frame: bytes | bytearray) -> tuple[int, bool]:
-    """Generic ``<ok:1B>`` ack — used by ``0xA5``/``0xAB``/``0xB9``/
-    ``0xBB``/``0xE2`` answers. Returns ``(answer_id, ok)``. ``0x83`` is
-    different: use :func:`parse_brew_ack` for its save/prepare bytes."""
+    """Generic ``<ok:1B>`` ack — used by ``0xA5``/``0xAB``/``0xE2``
+    answers. Returns ``(answer_id, ok)``. ``0x83`` is different: use
+    :func:`parse_brew_ack` for its save/prepare bytes; ``0xB9`` echoes
+    its slot first: use :func:`parse_b9_ack`."""
     content = _payload(bytes(frame))
     if len(content) < 3:
         raise ValueError("truncated ack")

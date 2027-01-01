@@ -2178,10 +2178,9 @@ class Device:
     def select_bean_system(self, slot: int) -> bool:
         """Switch the BeanAdapt bean system (session-gated ``0xB9``).
 
-        ``0xB9`` is on protocol.md §13's *untested* write list — it goes
-        through the same gated path as the verified ``0xA9`` profile
-        select: ``device_connected`` announce (``_send_gated``) →
-        ``0D 06 B9 F0 <slot>`` → optional ``<ok>`` ack
+        Live-verified on a PrimaDonna Soul ECAM610 (protocol.md §11,
+        2027-01-01): ``device_connected`` announce (``_send_gated``) →
+        ``0D 06 B9 F0 <slot>`` → optional ``<slot> <ok>`` ack
         (``h.m(ok=(b5==0))``, DECODED dispatcher). Like ``0xA9`` on
         non-striker the app has no read-back for the select — a
         nack-free send counts as applied; an explicit nack returns
@@ -2200,7 +2199,7 @@ class Device:
         if frame is None:
             return True  # no ack — fire-and-forget, same as 0xA9
         try:
-            _, ok = ecam_answers.parse_simple_ack(frame)
+            _acked_slot, ok = ecam_answers.parse_b9_ack(frame)
         except ValueError:
             return True
         return ok

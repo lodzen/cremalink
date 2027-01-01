@@ -294,10 +294,9 @@ class TestProfiles:
         assert device.current_profile == 0
 
     def test_select_bean_system_sends_gated_b9_and_ack(self):
-        # 0xB9 is on protocol.md §13's untested list — the gated path
-        # mirrors the verified 0xA9 select (announce → frame → simple
-        # ``B9 F0 <ok>`` ack per the DECODED ``h.m`` dispatch).
-        ack = _answer(bytes([0xB9, 0xF0, 0x00]))
+        # Live-verified Soul layout (protocol.md §11, 2027-01-01):
+        # ``B9 F0 <slot> <ok>`` — the ok byte follows the echoed slot.
+        ack = _answer(bytes([0xB9, 0xF0, 0x02, 0x00]))
         device = _device(transport=FakeTransport(responses=[ack]))
         device.response_poll = 0
         assert device.select_bean_system(2) is True
@@ -307,6 +306,12 @@ class TestProfiles:
         writes = [w[0] for w in device.transport.written_properties]
         assert writes and writes[0] == "device_connected"
 
+    def test_b9_ack_parser_accepts_the_live_soul_frame(self):
+        from cremalink.ecam.answers import parse_b9_ack
+
+        raw = bytes.fromhex("d0 07 b9 f0 02 00 75 c8 6b 37 b4 ea")
+        assert parse_b9_ack(raw) == (2, True)
+
     def test_select_bean_system_no_ack_counts_applied(self):
         # Like non-striker 0xA9: no data_response ack on LAN — a nack-free
         # send counts as applied (fire-and-forget).
@@ -314,7 +319,7 @@ class TestProfiles:
         assert device.select_bean_system(1) is True
 
     def test_select_bean_system_nack_returns_false(self):
-        nack = _answer(bytes([0xB9, 0xF0, 0x01]))
+        nack = _answer(bytes([0xB9, 0xF0, 0x02, 0x01]))
         device = _device(transport=FakeTransport(responses=[nack]))
         device.response_poll = 0
         assert device.select_bean_system(2) is False

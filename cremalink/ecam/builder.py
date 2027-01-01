@@ -486,9 +486,9 @@ def build_bean_select(slot: int, profile: MachineProfile) -> bytes:
     ``selectBeanSystem`` / ``getPacketForSelectBean``, DECODED.md).
 
     This is a *gated write*: the session must be announced first
-    (protocol.md §14.5). The frame sits on §13's *untested* list —
-    structured after the verified ``0xA9`` path, ack semantics
-    ``ok=(b5==0)`` per the DECODED ``0xB9``→``h.m`` dispatch.
+    (protocol.md §14.5). BeanAdapt selection was live-verified on the
+    Soul (protocol.md §11, 2027-01-01); ack semantics are
+    ``ok=(frame byte 5 == 0)`` per the DECODED ``0xB9``→``h.m`` dispatch.
     """
     _require_profile(profile)
     if not 1 <= slot <= 0xFF:

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **BeanAdapt selection no longer reports a successful slot change as failed:**
+  the Soul-verified `0xB9` answer echoes `<slot> <ok>`, so the parser now reads
+  the second body byte as the success byte instead of treating the echoed slot
+  as an error (protocol.md §11, 2027-01-01).
 - **Eletta Explore is detected automatically:** `detect_model_id()` maps the
   OEM id `DL-striker-cb` to the `ECAM452` device map (cremalink-ha#19).
 

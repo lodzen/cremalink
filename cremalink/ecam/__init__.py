@@ -13,6 +13,7 @@ from cremalink.ecam.answers import (
     decode_a2_page,
     is_sync_timeout,
     parse_a9_ack,
+    parse_b9_ack,
     parse_simple_ack,
     parse_write_ack,
 )
@@ -147,6 +148,7 @@ __all__ = [
     "interpret",
     "is_sync_timeout",
     "parse_a9_ack",
+    "parse_b9_ack",
     "parse_counter_value",
     "parse_profile_names",
     "parse_settings",
