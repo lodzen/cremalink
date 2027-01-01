@@ -27,6 +27,7 @@ from cremalink.ecam import params as ecam_params
 from cremalink.ecam import profiles as ecam_profile_parser
 from cremalink.ecam import settings as ecam_settings
 from cremalink.ecam import statistics as ecam_statistics
+from cremalink.ecam.monitor_bits import BitDef, switch_bits
 from cremalink.ecam.session import SessionGate
 from cremalink.local_server_app.logging import log_event
 from cremalink.parsing.monitor.frame import MonitorFrame
@@ -65,6 +66,13 @@ class MachineStandbyError(RuntimeError):
 
 
 APP_ID_HEX = "C0FFEEEE"
+
+
+def _checked_monitor_bits(policy: Any) -> dict[str, Any]:
+    """A device map's ``monitor_bits``; a bad ``switch_names`` fails here, at load."""
+    policy = dict(policy or {})
+    switch_bits(policy.get("switch_names"))
+    return policy
 
 
 @dataclass(frozen=True)
@@ -192,9 +200,12 @@ class Device:
     settings_datapoints: list[str] = field(default_factory=list)
     catalog_datapoints: list[str] = field(default_factory=list)
     #: Per-model monitor-bit policy from the device map: ``exclude`` (bits the
-    #: model does not have) and ``disabled_by_default`` (bits that may exist
-    #: but are unverified). Empty = every documented bit applies.
-    monitor_bits: dict[str, list[str]] = field(default_factory=dict)
+    #: model does not have), ``disabled_by_default`` (bits that may exist
+    #: but are unverified) and ``switch_names`` (switch bits that mean
+    #: something else on this model, ``{bit: key}``; ``exclude`` and
+    #: ``disabled_by_default`` may still list the documented key of such a
+    #: bit). Empty = every documented bit applies as documented.
+    monitor_bits: dict[str, Any] = field(default_factory=dict)
     model_ref: dict[str, Any] = field(default_factory=dict)
     #: Display name from the device map (``model_name`` key) — e.g.
     #: "PrimaDonna Soul". ``None`` for maps that do not name the model.
@@ -411,7 +422,7 @@ class Device:
             statistics_datapoints=list(map_data.get("statistics_datapoints") or []),
             settings_datapoints=list(map_data.get("settings_datapoints") or []),
             catalog_datapoints=list(map_data.get("catalog_datapoints") or []),
-            monitor_bits=dict(map_data.get("monitor_bits") or {}),
+            monitor_bits=_checked_monitor_bits(map_data.get("monitor_bits")),
             model_ref=map_data.get("model_ref") or {},
             model_name=map_data.get("model_name"),
             recipe_beverage_order=list(map_data.get("recipe_beverage_order") or []),
@@ -659,6 +670,11 @@ class Device:
         """
         return self.transport.get_monitor()
 
+    @property
+    def switch_bits(self) -> dict[int, BitDef]:
+        """This model's switch bits: the documented ones with its own names applied."""
+        return switch_bits(self.monitor_bits.get("switch_names"))
+
     def get_monitor(self) -> MonitorView:
         """
         Retrieves and parses monitoring data into a structured, human-readable view.
@@ -667,7 +683,11 @@ class Device:
             A `MonitorView` instance containing parsed status information.
         """
         snapshot = self.get_monitor_snapshot()
-        return MonitorView(snapshot=snapshot, profile=self.monitor_profile)
+        return MonitorView(
+            snapshot=snapshot,
+            profile=self.monitor_profile,
+            switch_bits=self.switch_bits,
+        )
 
     def get_monitor_frame(self) -> MonitorFrame | None:
         """

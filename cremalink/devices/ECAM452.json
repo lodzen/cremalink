@@ -508,7 +508,12 @@
       "heater_probe_failure",
       "infuser_motor_not_working",
       "steamer_probe_failure"
-    ]
+    ],
+    "switch_names": {
+      "9": "milk_carafe_hot_clean",
+      "11": "milk_carafe_cold_present",
+      "15": "milk_carafe_cold_clean"
+    }
   },
   "monitor_profile": {
     "drink_phases": {

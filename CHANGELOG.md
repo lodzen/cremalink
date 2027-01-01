@@ -16,6 +16,14 @@
   device map (`monitor_profile.drink_phases`): for the Eletta Explore
   (ECAM452), and for hot coffee on the PrimaDonna Soul (ECAM610). `None` on
   other models, when no drink is made or when the step is not known.
+- **Model-specific switch bits:** a device map can name switch bits that
+  mean something else on that model (`monitor_bits.switch_names`);
+  `Device.switch_bits` and the view of `Device.get_monitor()` use them.
+  Eletta Explore (ECAM452): bit 9 is the hot milk carafe on clean (was
+  listed as a chocolate tank, which the map excludes), 11 the cold milk
+  carafe, 15 the cold carafe on clean. Bit 8 keeps its key
+  `milk_carafe_present`; on this model it is the hot carafe. Other maps
+  keep the documented bits.
 
 ## 2.0.0
 
