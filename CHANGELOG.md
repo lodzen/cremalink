@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.1
 
 - **BeanAdapt selection no longer reports a successful slot change as failed:**
   the Soul-verified `0xB9` answer echoes `<slot> <ok>`, so the parser now reads
