@@ -1,13 +1,7 @@
 # Changelog
 
-## 2.0.1
+## 2.1.0.dev0
 
-- **BeanAdapt selection no longer reports a successful slot change as failed:**
-  the Soul-verified `0xB9` answer echoes `<slot> <ok>`, so the parser now reads
-  the second body byte as the success byte instead of treating the echoed slot
-  as an error (protocol.md §11, 2027-01-01).
-- **Eletta Explore is detected automatically:** `detect_model_id()` maps the
-  OEM id `DL-striker-cb` to the `ECAM452` device map (cremalink-ha#19).
 - **Drink phase from the monitor:** `MonitorView.drink_phase` says what the
   machine does while a drink is made (`grinding`, `heating_water`,
   `pre_infusion`, `preparing`, `dispensing`, `dispensing_milk`, `hot_water`,
@@ -24,6 +18,15 @@
   carafe, 15 the cold carafe on clean. Bit 8 keeps its key
   `milk_carafe_present`; on this model it is the hot carafe. Other maps
   keep the documented bits.
+
+## 2.0.1
+
+- **BeanAdapt selection no longer reports a successful slot change as failed:**
+  the Soul-verified `0xB9` answer echoes `<slot> <ok>`, so the parser now reads
+  the second body byte as the success byte instead of treating the echoed slot
+  as an error (protocol.md §11, 2027-01-01).
+- **Eletta Explore is detected automatically:** `detect_model_id()` maps the
+  OEM id `DL-striker-cb` to the `ECAM452` device map (cremalink-ha#19).
 
 ## 2.0.0
 
